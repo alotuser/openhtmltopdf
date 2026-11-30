@@ -357,6 +357,15 @@ public class CascadedStyle {
 
     public int countAssigned() { return cascadedProperties.size(); }
 
+    private void appendLogicalOrder(StringBuilder sb, CSSName logical, CSSName left, CSSName right) {
+        if (hasProperty(logical)) {
+            int seq = getMatchSequence(logical);
+            sb.append(logical.FS_ID)
+              .append(seq > getMatchSequence(left) ? '>' : '<')
+              .append(seq > getMatchSequence(right) ? '>' : '<');
+        }
+    }
+
     public String getFingerprint() {
         if (this.fingerprint == null) {
             StringBuilder sb = new StringBuilder();
@@ -368,6 +377,11 @@ public class CascadedStyle {
             // elements must not share a cached style.
             for (CustomPropertyDeclaration o : customProperties.values()) {
                 sb.append(o.getFingerprint());
+            }
+            // A logical property and the physical ones it can map to share a value,
+            // the later in the cascade winning, so their order matters too.
+            for (CSSName[] row : com.openhtmltopdf.css.style.CalculatedStyle.getLogicalInlineProperties()) {
+                appendLogicalOrder(sb, row[0], row[1], row[2]);
             }
             this.fingerprint = sb.toString();
         }

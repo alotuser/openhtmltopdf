@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,7 +20,15 @@ import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.io.IOUtils;
+import org.apache.pdfbox.pdmodel.common.COSObjectable;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructureElement;
+import org.apache.pdfbox.pdmodel.documentinterchange.taggedpdf.StandardStructureTypes;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationFileAttachment;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.verapdf.gf.foundry.VeraGreenfieldFoundryProvider;
@@ -117,9 +126,83 @@ public class PdfUaTester {
         assertTrue(run("all-in-one"));
     }
 
+    /**
+     * File attachment annotations (from {@code <a download>}) must be nested in an
+     * Annot structure element and carry a /Contents description (GH issues #65, #66).
+     */
+    @Test
+    public void testFileEmbedPdfUa1() throws Exception {
+        assertTrue(run("file-embed"));
+        assertTrue(run("pdfua-file-embed"));
+
+        try (PDDocument doc = Loader.loadPDF(new File("target/test/pdf/pdfua-file-embed--PDFUA_1.pdf"))) {
+            List<String> contents = new ArrayList<>();
+            for (PDAnnotation annot : doc.getPage(0).getAnnotations()) {
+                assertTrue(annot instanceof PDAnnotationFileAttachment);
+                PDStructureElement parent = new PDStructureElement((COSDictionary) ((COSObjectable) doc.getDocumentCatalog()
+                        .getStructureTreeRoot().getParentTree().getValue(annot.getStructParent())).getCOSObject());
+                assertEquals(StandardStructureTypes.ANNOT, parent.getStructureType());
+                assertEquals(StandardStructureTypes.LINK, ((PDStructureElement) parent.getParent()).getStructureType());
+                contents.add(annot.getContents());
+            }
+            // One annotation per line box of each link; the wrapped link gives several.
+            assertTrue(contents.size() >= 4);
+            assertEquals("Structure test page", contents.get(contents.size() - 1));
+            assertTrue(contents.subList(0, contents.size() - 1).stream().allMatch("source.html"::equals));
+        }
+    }
+
     @Test
     public void testStructureWithRunningFooterLinks() throws Exception {
         assertTrue(run("pdfua-structure"));
+    }
+
+    /**
+     * The copies of the text drawn for text-shadow are artifacts: the structure tree
+     * holds each text once.
+     */
+    @Test
+    public void testTextShadowPdfUa1() throws Exception {
+        assertTrue(run("pdfua-text-shadow"));
+        assertMarkedContentReferencesResolve("pdfua-text-shadow", false);
+
+        // Count the text showing operators inside Span (content) and Artifact marked
+        // content: the heading has two shadows, the paragraph one.
+        try (PDDocument doc = Loader.loadPDF(new File("target/test/pdf/pdfua-text-shadow--PDFUA_1.pdf"))) {
+            List<Object> tokens = new org.apache.pdfbox.pdfparser.PDFStreamParser(doc.getPage(0)).parse();
+            java.util.Deque<String> open = new java.util.ArrayDeque<>();
+            int inSpan = 0;
+            int inArtifact = 0;
+            for (int i = 0; i < tokens.size(); i++) {
+                Object token = tokens.get(i);
+                if (token instanceof org.apache.pdfbox.contentstream.operator.Operator) {
+                    String op = ((org.apache.pdfbox.contentstream.operator.Operator) token).getName();
+                    if (op.equals("BDC") || op.equals("BMC")) {
+                        Object tag = tokens.get(i - (op.equals("BDC") ? 2 : 1));
+                        open.push(((org.apache.pdfbox.cos.COSName) tag).getName());
+                    } else if (op.equals("EMC")) {
+                        open.pop();
+                    } else if (op.equals("Tj") || op.equals("TJ")) {
+                        if (open.contains("Artifact")) {
+                            inArtifact++;
+                        } else if (open.contains("Span")) {
+                            inSpan++;
+                        }
+                    }
+                }
+            }
+            assertEquals("the text once, as content", 2, inSpan);
+            assertEquals("each shadow as an artifact", 3, inArtifact);
+        }
+    }
+
+    /**
+     * object-fit: cover and none clip the image to its content box, inside its Figure.
+     */
+    @Test
+    public void testObjectFitPdfUa1() throws Exception {
+        assertTrue(run("pdfua-object-fit"));
+        assertMarkedContentReferencesResolve("pdfua-object-fit", false);
     }
 
     @Test

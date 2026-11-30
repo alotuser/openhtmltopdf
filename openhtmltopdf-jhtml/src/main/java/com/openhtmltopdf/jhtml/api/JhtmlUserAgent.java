@@ -1,6 +1,7 @@
 package com.openhtmltopdf.jhtml.api;
 
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,7 +15,9 @@ import com.openhtmltopdf.jhtml.util.OkHttpUtil;
 import com.openhtmltopdf.outputdevice.helper.ExternalResourceControlPriority;
 import com.openhtmltopdf.outputdevice.helper.ExternalResourceType;
 import com.openhtmltopdf.resource.ImageResource;
+import com.openhtmltopdf.util.ExifOrientation;
 import com.openhtmltopdf.util.LogMessageId;
+import com.openhtmltopdf.util.OpenUtil;
 import com.openhtmltopdf.util.XRLog;
 /**
  * Java2DUserAgent is not used directly because we need to override getImageResource() to support OkHttpUtil for http/https resources.
@@ -52,14 +55,20 @@ public class JhtmlUserAgent extends Java2DUserAgent {
 			// Finally we fetch from the network or file, etc.
 			try (InputStream is = OkHttpUtil.getInputStream(uri)) {
 				if (is != null) {
-
-					BufferedImage img = ImageIO.read(is);
+					
+					byte[] content = OpenUtil.readAll(is);
+					
+//					BufferedImage img = ImageIO.read(is);
+//
+//					if (img == null) {
+//						throw new IOException("ImageIO.read() returned null");
+//					}
+					BufferedImage img = ImageIO.read(new ByteArrayInputStream(content));
 
 					if (img == null) {
 						throw new IOException("ImageIO.read() returned null");
 					}
-
-					AWTFSImage fsImage2 = (AWTFSImage) AWTFSImage.createImage(img);
+					AWTFSImage fsImage2 = (AWTFSImage) AWTFSImage.createImage(img, ExifOrientation.read(content));
 
 					ir = new ImageResource(resolved, fsImage2);
 					_imageCache.put(resolved, ir);

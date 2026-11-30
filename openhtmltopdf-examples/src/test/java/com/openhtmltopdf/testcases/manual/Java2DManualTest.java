@@ -90,6 +90,31 @@ public class Java2DManualTest {
         run("sized-repeat-images");
     }
 
+    /**
+     * Tests that JPEG images are turned as their EXIF orientation says.
+     * https://github.com/openhtmltopdf/openhtmltopdf/issues/82
+     */
+    @Test
+    public void testImageExifOrientation() throws IOException {
+        run("image-exif-orientation");
+    }
+
+    /**
+     * Tests object-fit and object-position for images.
+     */
+    @Test
+    public void testObjectFit() throws IOException {
+        run("object-fit");
+    }
+
+    /**
+     * Tests radial and repeating gradients.
+     */
+    @Test
+    public void testCssGradients() throws IOException {
+        run("css-gradients");
+    }
+
     @Test
     public void testFootnotes() throws IOException {
         run("footnotes");

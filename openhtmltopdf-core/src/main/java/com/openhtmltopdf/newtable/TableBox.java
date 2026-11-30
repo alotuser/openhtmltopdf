@@ -91,6 +91,13 @@ public class TableBox extends BlockBox {
         return _styleColumns == null ? Collections.emptyList() : _styleColumns;
     }
 
+    /**
+     * @return true if the columns run from right to left (direction: rtl on the table).
+     */
+    public boolean isRtl() {
+        return getStyle().getDirection() == IdentValue.RTL;
+    }
+
     public int[] getColumnPos() {
         return ArrayUtil.cloneOrEmpty(_columnPos);
     }
@@ -191,10 +198,19 @@ public class TableBox extends BlockBox {
         result += (int)border.left() + (int)border.right();
         if (! getStyle().isCollapseBorders()) {
             RectPropertySet padding = getPadding(c);
-            int hSpacing = getStyle().getBorderHSpacing(c);
-            result += padding.left() + padding.right() + (numEffCols()+1) * hSpacing;
+            result += padding.left() + padding.right() + horizontalSpacing(c);
         }
         return result;
+    }
+
+    /**
+     * The border-spacing between and around the columns, 0 in the collapsing border model.
+     */
+    public int horizontalSpacing(CssContext c) {
+        if (getStyle().isCollapseBorders()) {
+            return 0;
+        }
+        return (numEffCols() + 1) * getStyle().getBorderHSpacing(c);
     }
 
     public List<ColumnData> getColumns() {
@@ -235,7 +251,8 @@ public class TableBox extends BlockBox {
         // containing block and the table has a content width
         if (! isAnonymous()) {
             setDimensionsCalculated(false);
-            calcDimensions(c, getContentWidth());
+            // calcDimensions reads the width as CSS does, so the border box with box-sizing: border-box.
+            calcDimensions(c, getStyle().isBorderBox() ? getBorderBoxWidth(c) : getContentWidth());
         }
 
         _tableLayout.layout(c);
@@ -695,7 +712,7 @@ public class TableBox extends BlockBox {
     private void calcWidth() {
         if (getMinWidth() > getWidth()) {
             setContentWidth(getContentWidth() + getMinWidth() - getWidth());
-        } else if (getStyle().isIdent(CSSName.WIDTH, IdentValue.AUTO) &&
+        } else if (getStyle().isAutoWidth() &&
                     getMaxWidth() < getWidth()) {
             setContentWidth(getContentWidth() - (getWidth() - getMaxWidth()));
         }
@@ -760,11 +777,14 @@ public class TableBox extends BlockBox {
             int result = (int) getStyle().getFloatPropertyProportionalWidth(
                     CSSName.WIDTH, getContainingBlock().getContentWidth(), c);
 
-            BorderPropertySet border = getBorder(c);
-            result -= (int) border.left() + (int) border.right();
-            if (!getStyle().isCollapseBorders()) {
-                RectPropertySet padding = getPadding(c);
-                result -= (int) padding.left() + (int) padding.right();
+            // With box-sizing: border-box, calcDimensions takes them off itself.
+            if (!getStyle().isBorderBox()) {
+                BorderPropertySet border = getBorder(c);
+                result -= (int) border.left() + (int) border.right();
+                if (!getStyle().isCollapseBorders()) {
+                    RectPropertySet padding = getPadding(c);
+                    result -= (int) padding.left() + (int) padding.right();
+                }
             }
 
             RectPropertySet margin = getMargin(c);
@@ -801,7 +821,11 @@ public class TableBox extends BlockBox {
         result.y += vspacing;
         result.height -= vspacing*2;
 
-        result.x += _columnPos[effCol] + hspacing;
+        if (isRtl()) {
+            result.x += _columnPos[_columnPos.length - 1] + hspacing - _columnPos[effCol + 1];
+        } else {
+            result.x += _columnPos[effCol] + hspacing;
+        }
 
         return result;
     }
@@ -1238,21 +1262,24 @@ public class TableBox extends BlockBox {
 
             // assign variable width
             if ( available > 0 ) {
+                // Shared by column, not by effective column: one effective column
+                // can stand for several (a colspan past the last column).
                 int totalVariable = 0;
                 for ( int i = 0; i < nEffCols; i++ ) {
                     Length l = _widths.get(i);
                     if ( l.isVariable() ) {
-                        totalVariable++;
+                        totalVariable += _table.spanOfEffCol(i);
                     }
                 }
 
                 for ( int i = 0; available > 0 && i < nEffCols; i++ ) {
                     Length l = _widths.get(i);
                     if ( l.isVariable() ) {
-                        int w = available / totalVariable;
+                        int span = _table.spanOfEffCol(i);
+                        int w = (int) ((long) available * span / totalVariable);
                         available -= w;
                         calcWidth[i] = w;
-                        totalVariable--;
+                        totalVariable -= span;
                     }
                 }
             }
@@ -1313,8 +1340,8 @@ public class TableBox extends BlockBox {
             _layoutStruct = new Layout[_table.numEffCols()];
             for (int i = 0; i < _layoutStruct.length; i++) {
                 _layoutStruct[i] = new Layout();
-                _layoutStruct[i].setMinWidth(getMinColWidth());
-                _layoutStruct[i].setMaxWidth(getMinColWidth());
+                _layoutStruct[i].setMinWidth(0);
+                _layoutStruct[i].setMaxWidth(0);
             }
 
             _spanCells = new ArrayList<>();
@@ -1675,7 +1702,10 @@ public class TableBox extends BlockBox {
             Length tw = table.getStyle().asLength(c, CSSName.WIDTH);
             if (tw.isFixed() && tw.value() > 0) {
                 table.calcDimensions(c);
-                int width = table.getContentWidth() + table.marginsBordersPaddingAndSpacing(c, true);
+                // The border-spacing is inside the content width, as for a percent
+                // width, not added to it: width: 400px is 400px wide, as in browsers.
+                int width = table.getContentWidth() + table.marginsBordersPaddingAndSpacing(c, true)
+                        - table.horizontalSpacing(c);
                 minWidth = Math.max(minWidth, width);
                 maxWidth = minWidth;
             }

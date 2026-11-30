@@ -184,8 +184,10 @@ public class TableSectionBox extends BlockBox {
         TableCellBox set = cell;
         while (cSpan > 0) {
             int currentSpan;
-            while ( cCol >= getTable().getColumns().size() ) {
-                getTable().appendColumn(1);
+            if (cCol >= getTable().getColumns().size()) {
+                // Past the end of the grid: one column for the rest of the span, as
+                // WebKit does, not one per spanned column (colspan="1000").
+                getTable().appendColumn(cSpan);
             }
             ColumnData cData = columns.get(cCol);
             if (cSpan < cData.getSpan()) {
@@ -222,6 +224,7 @@ public class TableSectionBox extends BlockBox {
     void setCellWidths(LayoutContext c)
     {
         int[] columnPos = getTable().getColumnPos();
+        boolean rtl = getTable().isRtl();
         
         for (RowData row : _grid) {
             List<TableCellBox> cols = row.getRow();
@@ -243,7 +246,11 @@ public class TableSectionBox extends BlockBox {
                 
                 int w = columnPos[endCol] - columnPos[j] - hspacing;
                 cell.setLayoutWidth(c, w);
-                cell.setX(columnPos[j] + hspacing);
+                // In an RTL table the first column is on the right (CSS 2.1, 17.5):
+                // mirror the cell within the span from the first spacing to the last cell.
+                cell.setX(rtl ?
+                        columnPos[columnPos.length - 1] + hspacing - columnPos[endCol] :
+                        columnPos[j] + hspacing);
             }
         }
     }
