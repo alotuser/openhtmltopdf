@@ -23,10 +23,10 @@ public class JAiTest {
 
 		JhtmlKit htmlRender = JhtmlKit.create(BufferedImage.TYPE_INT_RGB);
 		htmlRender.addFontDirectory(fonts.getPath());
-		htmlRender.setPageWidth(1800f);
-		htmlRender.setPageHeight(300f);
-		htmlRender.setScale(1f);
-		htmlRender.setLoggingEnabled(true);
+		htmlRender.pageWidth(1800f);
+		htmlRender.pageHeight(300f);
+		htmlRender.scale(1f);
+		htmlRender.loggingEnabled(true);
 
 		BufferedImage image = htmlRender.toImage(html, BuilderConfig.WITH_BASE, builder -> {
 			SVGDrawer svg = new BatikSVGDrawer();
@@ -39,7 +39,7 @@ public class JAiTest {
 
 		ImgUtil.write(image, new File("D://AI//" + resHtml + ".png"));
 
-		System.out.println("log:" + htmlRender.getLogString());
+		System.out.println("log:" + htmlRender.logString());
 
 	}
 }

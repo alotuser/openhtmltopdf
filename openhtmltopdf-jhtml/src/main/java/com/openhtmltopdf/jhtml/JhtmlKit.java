@@ -38,99 +38,143 @@ import com.openhtmltopdf.util.XRLog;
 import cn.alotus.core.io.file.FileNameUtil;
 
 /**
- * JhtmlKit
- * <pre>
- * JhtmlKit is a convenience facade around OpenHTMLToPDF's building and rendering facilities. 
- * It provides simple APIs to convert HTML content into images (single or multi-page), PDF streams, and PNG files. 
- * The class exposes configuration points for page size, units, image type, scaling, font directories and base document URI.
+ * Convenience facade over OpenHTMLToPDF's builder and renderer facilities.
  *
- * Usage summary: 
- * - configure the instance (page size, units, fonts, baseDocumentUri, etc.) 
- * - call toImage / toImages / toPdf / toPng to render content 
- * - after rendering, use getAsRenderer() and findBy* methods to locate element rectangles
+ * <p>{@code JhtmlKit} turns HTML into images (single page or paged), PDF byte arrays, PDF files
+ * and PNG files, and exposes the common configuration knobs: page size and units, image type,
+ * scale factor, font directory, base document URI and logging.</p>
  *
- * Threading and lifecycle: 
- *- JhtmlKit holds an internal AsRenderer instance after rendering; findBy* methods require that rendering has been executed first (toImage or toImages).
+ * <p>Typical flow:</p>
+ * <ol>
+ *   <li>create an instance with {@link #create()} (or another {@code create} overload);</li>
+ *   <li>configure it through the shorthand setters, which return {@code this} and can be chained,
+ *       for example {@code JhtmlKit.create().pageWidth(1800f).pageHeight(300f).scale(1.0)};</li>
+ *   <li>render with {@link #toImage(String, BaseBuilderConfig...)},
+ *       {@link #toImages(String, BaseBuilderConfig...)}, {@code toPdf} or {@code toPng};</li>
+ *   <li>after rendering, inspect the produced renderer through {@link #asRenderer()} and locate
+ *       element rectangles with the {@code findBy*} helpers.</li>
+ * </ol>
  *
- * Note: 
- * - This class aims to keep rendering details encapsulated and expose common flows used in the project.
- *</pre>
+ * <p>Lifecycle: an instance keeps the {@link JhtmlRenderer} produced by the latest render call.
+ * The {@code findBy*} helpers therefore require a successful {@code toImage} or {@code toImages}
+ * call first. Instances are not thread-safe; create one per rendering thread.</p>
+ *
+ * <h2>Example</h2>
+ *
+ * <p>Render the first page of an HTML document to an image file:</p>
+ * <pre>{@code
+ * JhtmlKit kit = JhtmlKit.create()
+ *         .pageWidth(1800f)
+ *         .pageHeight(300f)
+ *         .scale(1.0)
+ *         .fontPath("D:/myfonts")
+ *         .loggingEnabled(true);
+ *
+ * BufferedImage image = kit.toImage(html);
+ * ImageIO.write(image, "PNG", new File("D:/out/page.png"));
+ * System.out.println(kit.logString());
+ * }</pre>
+ *
  * @author alotus
  * @version 1.0
- * @date 2024-05-15
+ * @since 1.0
  */
 public class JhtmlKit {
 
-	// Page width in the configured units (default value provided).
+	/** Page width expressed in {@link #units}; {@code null} means "not configured". */
 	private Float pageWidth = null;
 
-	// Page height in the configured units (default value provided).
+	/** Page height expressed in {@link #units}; {@code null} means "not configured". */
 	private Float pageHeight = null;
 
-	// Units for page size measurements (MM, PT, IN, etc.).
+	/** Unit used for the page width and height, {@code MM} by default; see {@link PageSizeUnits}. */
 	private PageSizeUnits units = JhtmlRendererBuilder.PageSizeUnits.MM;
 
-	// BufferedImage type used for produced images (e.g. BufferedImage.TYPE_INT_RGB).
+	/** {@link BufferedImage} type of the rendered images, for example {@code TYPE_INT_RGB}. */
 	private int imageType = BufferedImage.TYPE_INT_RGB;
 
-	// Global scale factor applied when rendering images.
+	/** Global multiplier applied to the rendered image resolution; {@code 1.0} means 1:1. */
 	private double scale = 1.0;
 
-	// Whether to use pixel dimensions for sizing (true = use px).
+	/** Whether layout is calculated in pixel dimensions ({@code px}) instead of physical units. */
 	private boolean usePx = true;
 
-	// Optional directory or path that contains font files (.ttf, .otf).
-	// When set, fonts from this path will be registered with the builder.
+	/**
+	 * Whether fonts installed in the running environment (JRE and OS font directories) are used.
+	 *
+	 * <p>{@code true} (default): the builder scans environment fonts, so HTML may reference system
+	 * fonts by name, for example {@code font-family: "微软雅黑";} or {@code font-family: SimSun;},
+	 * without registering any font file.</p>
+	 *
+	 * <p>{@code false}: only fonts registered through {@link #fontPath(String)} or added directly
+	 * on the builder are available. Use this when rendering must be deterministic across machines,
+	 * or when environment font scanning is slow or pulls in unwanted font sets.</p>
+	 *
+	 * <p>The value is read at render time ({@code toImage}, {@code toImages}, {@code toPdf}),
+	 * so a change only affects subsequent render calls.</p>
+	 */
+	private boolean useEnvFont = true;
+
+	/**
+	 * Directory whose {@code .ttf} and {@code .otf} files are registered with the builder before
+	 * rendering. When set, the fonts can be used from CSS through their file name, for example a
+	 * file {@code AlibabaPuHuiTi.ttf} is referenced as {@code font-family: AlibabaPuHuiTi;}.
+	 */
 	private String fontPath;
 
-	// Base document URI used to resolve relative resources (images, CSS, etc.).
+	/** Base URI used to resolve relative resources such as images, style sheets and fonts. */
 	private String baseDocumentUri;
 
-	// Controls logging for OpenHTMLToPDF internals.
+	/** Whether OpenHTMLToPDF internal logging is enabled for the next render call. */
 	private volatile Boolean loggingEnabled = false;
 
-	// Internal renderer instance produced by builder after a render call.
+	/** Renderer produced by the most recent render call; {@code null} before the first render. */
 	private JhtmlRenderer jhtmlRenderer;
 
+	/** Optional pre-processor applied to the HTML before it is handed to the renderer. */
 	private JhtmlProcessor jhtmlProcessor;
-	
+
+	/** Buffer collecting log output while {@link #loggingEnabled} is {@code true}. */
 	private StringBuilder logStringBuilder;
-	
+
+	/**
+	 * Creates a kit with the default configuration.
+	 */
 	public JhtmlKit() {
 		super();
 	}
 
 	/**
-	 * Construct with explicit page width and height (units set separately).
+	 * Creates a kit with the given page size, using the default unit.
 	 *
-	 * @param pageWidth  page width in configured units
-	 * @param pageHeight page height in configured units
+	 * @param pageWidth  page width in the default unit ({@link PageSizeUnits#MM})
+	 * @param pageHeight page height in the default unit ({@link PageSizeUnits#MM})
 	 */
 	public JhtmlKit(Float pageWidth, Float pageHeight) {
 		super();
-		setPageHeight(pageHeight);
-		setPageWidth(pageWidth);
+		pageHeight(pageHeight);
+		pageWidth(pageWidth);
 	}
 
 	/**
-	 * Construct with explicit page size and units.
+	 * Creates a kit with the given page size and unit.
 	 *
 	 * @param pageWidth  page width
 	 * @param pageHeight page height
-	 * @param units      units for page size
+	 * @param units      unit the width and height are expressed in
 	 */
 	public JhtmlKit(Float pageWidth, Float pageHeight, PageSizeUnits units) {
 		super();
-		setPageHeight(pageHeight);
-		setPageWidth(pageWidth);
+		pageHeight(pageHeight);
+		pageWidth(pageWidth);
 
 		this.units = units;
 	}
 
 	/**
-	 * Construct specifying image buffer type.
+	 * Creates a kit with the given image type and the default page size.
 	 *
-	 * @param imageType {@link BufferedImage imageType}
+	 * @param imageType {@link BufferedImage} type constant, for example {@code TYPE_INT_RGB}
 	 */
 	public JhtmlKit(int imageType) {
 		super();
@@ -138,10 +182,10 @@ public class JhtmlKit {
 	}
 
 	/**
-	 * Construct specifying image buffer type and a scale factor.
+	 * Creates a kit with the given image type and scale factor.
 	 *
-	 * @param imageType {@link BufferedImage imageType}
-	 * @param scale     rendering scale multiplier
+	 * @param imageType {@link BufferedImage} type constant, for example {@code TYPE_INT_RGB}
+	 * @param scale     rendering scale multiplier, {@code 1.0} means 1:1
 	 */
 	public JhtmlKit(int imageType, double scale) {
 		super();
@@ -150,32 +194,34 @@ public class JhtmlKit {
 	}
 
 	/**
-	 * Full constructor allowing page size, units, image type and scale to be set.
+	 * Creates a kit with the full set of rendering options.
 	 *
 	 * @param pageWidth  page width
 	 * @param pageHeight page height
-	 * @param units      units for page size
-	 * @param imageType  {@link BufferedImage imageType}
-	 * @param scale      rendering scale multiplier
+	 * @param units      unit the width and height are expressed in
+	 * @param imageType  {@link BufferedImage} type constant, for example {@code TYPE_INT_RGB}
+	 * @param scale      rendering scale multiplier, {@code 1.0} means 1:1
 	 */
 	public JhtmlKit(Float pageWidth, Float pageHeight, PageSizeUnits units, int imageType, double scale) {
 		super();
-		setPageHeight(pageHeight);
-		setPageWidth(pageWidth);
+		pageHeight(pageHeight);
+		pageWidth(pageWidth);
 		this.units = units;
 		this.imageType = imageType;
 		this.scale = scale;
 	}
 
 	/**
-	 * Render provided HTML into a single BufferedImage.
+	 * Renders the given HTML and returns the first page as an image.
 	 *
-	 * This method sets up a builder, applies configured fonts and any supplied builder configurations, and renders the first page as an image.
+	 * <p>Applies this kit's page size, font and layout settings, registers the fonts found in
+	 * {@link #fontPath(String)}, then applies the given builder configurations before rendering.
+	 * The produced {@link JhtmlRenderer} is kept and can be read with {@link #asRenderer()}.</p>
 	 *
-	 * @param html   the HTML content to render
-	 * @param config optional configuration callbacks applied to the builder
-	 * @return BufferedImage containing the first page render
-	 * @throws IOException when IO or rendering resources fail
+	 * @param html   HTML document to render
+	 * @param config optional builder configurations applied before rendering, may be omitted
+	 * @return the rendered first page
+	 * @throws IOException if the content cannot be read or the rendering fails
 	 */
 	public BufferedImage toImage(String html, BaseBuilderConfig... config) throws IOException {
 
@@ -194,9 +240,9 @@ public class JhtmlKit {
 
 		JhtmlPageProcessor jhtmlPageProcessor = new JhtmlPageProcessor(imageType, scale);
 		if(pageHeight!=null&& pageWidth!=null) {
-			builder.useDefaultPageSize(getPageWidth(), getPageHeight(), units);
+			builder.useDefaultPageSize(pageWidth(), pageHeight(), units);
 		}
-		builder.useEnvironmentFonts(true);
+		builder.useEnvironmentFonts(useEnvFont);
 		builder.usePixelDimensions(usePx);
 		//builder.useFastMode();
 		// register fonts if provided
@@ -213,20 +259,22 @@ public class JhtmlKit {
 		if(null!=jhtmlProcessor) {
 			jhtmlProcessor.jhtmlRenderer(jhtmlRenderer);
 		}
-		/*
-		 * Render Single Page Image
-		 */
+		// Return the rendered first page.
 		return jhtmlPageProcessor.getPageImages().get(0);
 
 	}
 
 	/**
-	 * Render provided HTML into a list of BufferedImages (one per page).
+	 * Renders the given HTML and returns one image per page.
 	 *
-	 * @param html   the HTML content to render
-	 * @param config optional configuration callbacks applied to the builder
-	 * @return List of BufferedImage, one entry per generated page
-	 * @throws IOException when IO or rendering resources fail
+	 * <p>Uses the same configuration as {@link #toImage(String, BaseBuilderConfig...)} but renders
+	 * the whole document instead of the first page. The produced {@link JhtmlRenderer} is kept and
+	 * can be read with {@link #asRenderer()}.</p>
+	 *
+	 * @param html   HTML document to render
+	 * @param config optional builder configurations applied before rendering, may be omitted
+	 * @return one rendered image per page, in document order
+	 * @throws IOException if the content cannot be read or the rendering fails
 	 */
 	public List<BufferedImage> toImages(String html, BaseBuilderConfig... config) throws IOException {
 
@@ -240,7 +288,7 @@ public class JhtmlKit {
 
 		JhtmlPageProcessor jhtmlPageProcessor = new JhtmlPageProcessor(imageType, scale);
 
-		builder.useDefaultPageSize(getPageWidth(), getPageHeight(), units);
+		builder.useDefaultPageSize(pageWidth(), pageHeight(), units);
 		//builder.useFastMode();
 		// register fonts if provided
 		WITH_FOOTS.configure(builder);
@@ -251,22 +299,21 @@ public class JhtmlKit {
 		builder.toPageProcessor(jhtmlPageProcessor);
 		jhtmlRenderer = builder.runPaged();
 
-		/*
-		 * Render Paged Image(s)
-		 */
+		// Return one image per rendered page.
 		return jhtmlPageProcessor.getPageImages();
 
 	}
 
 	/**
-	 * Convert HTML to PDF and write to provided OutputStream.
+	 * Renders the given HTML to PDF and writes the result to the given stream.
 	 *
-	 * This convenience method delegates to a builder-based flow. The provided PdfBuilderConfig instances are applied before running the builder.
+	 * <p>The stream is written but not closed. The given configurations are applied to the
+	 * underlying {@link PdfRendererBuilder} before rendering.</p>
 	 *
-	 * @param html         html content to render
-	 * @param outputStream output stream to receive PDF bytes
-	 * @param config       optional pdf builder configuration callbacks
-	 * @throws IOException on IO errors
+	 * @param html         HTML document to render
+	 * @param outputStream stream that receives the PDF bytes
+	 * @param config       optional PDF builder configurations, applied in order
+	 * @throws IOException if the content cannot be read or the PDF cannot be written
 	 */
 	public void toPdf(String html, OutputStream outputStream, PdfBuilderConfig... config) throws IOException {
 
@@ -284,12 +331,15 @@ public class JhtmlKit {
 	}
 
 	/**
-	 * Render to PDF using PdfRendererBuilder and any provided PdfBuilderConfig.
+	 * Renders the HTML that was already supplied to the internal {@link PdfRendererBuilder}
+	 * and runs it synchronously.
 	 *
-	 * This method configures PDF-specific settings (PDF/A, fonts, etc.) and runs the builder synchronously.
+	 * <p>Applies this kit's PDF capabilities, registers the fonts found in
+	 * {@link #fontPath(String)}, then applies the given configurations. The HTML content and the
+	 * output target must be configured by the caller through the builder configurations.</p>
 	 *
-	 * @param config optional pdf builder configuration callbacks
-	 * @throws IOException on IO errors during rendering
+	 * @param config optional PDF builder configurations, applied in order
+	 * @throws IOException if the PDF cannot be written during rendering
 	 */
 	public void toPdf(PdfBuilderConfig... config) throws IOException {
 
@@ -311,11 +361,12 @@ public class JhtmlKit {
 	}
 	
 	/**
-	 * Render HTML to PDF and write to disk at specified path.
+	 * Renders the given HTML to PDF and writes it to the given file, creating or truncating it.
 	 *
-	 * @param html    html content
-	 * @param outPath destination file path for PDF
-	 * @throws IOException on IO errors
+	 * @param html    HTML document to render
+	 * @param outPath path of the PDF file to write
+	 * @param config  optional PDF builder configurations, applied in order
+	 * @throws IOException if the content cannot be read or the file cannot be written
 	 */
 	public void toPdf(String html, String outPath,PdfBuilderConfig... config) throws IOException {
 
@@ -326,11 +377,12 @@ public class JhtmlKit {
 	}
 
 	/**
-	 * Render HTML to PDF and return as byte array.
+	 * Renders the given HTML to PDF and returns the PDF bytes.
 	 *
-	 * @param html html content
-	 * @return byte[] containing PDF data
-	 * @throws IOException on IO errors
+	 * @param html   HTML document to render
+	 * @param config optional PDF builder configurations, applied in order
+	 * @return the rendered PDF content
+	 * @throws IOException if the content cannot be read or the PDF cannot be produced
 	 */
 	public byte[] toPdf(String html,PdfBuilderConfig... config) throws IOException {
 
@@ -342,11 +394,11 @@ public class JhtmlKit {
 	}
 	
 	/**
-	 * Write rendered HTML as PNG file to disk (single page).
+	 * Renders the given HTML and writes the first page to a PNG file.
 	 *
-	 * @param html    html content
-	 * @param outPath destination file path
-	 * @throws IOException on IO errors
+	 * @param html    HTML document to render
+	 * @param outPath path of the PNG file to write
+	 * @throws IOException if the content cannot be read or the file cannot be written
 	 */
 	public void toPng(String html, String outPath) throws IOException {
 
@@ -357,11 +409,11 @@ public class JhtmlKit {
 	}
 
 	/**
-	 * Render HTML to a single BufferedImage (PNG-ready).
+	 * Renders the given HTML and returns the first page as an image ready to be written as PNG.
 	 *
-	 * @param html html content
-	 * @return BufferedImage the rendered image of the first page
-	 * @throws IOException on IO errors
+	 * @param html HTML document to render
+	 * @return the rendered first page
+	 * @throws IOException if the content cannot be read or the rendering fails
 	 */
 	public BufferedImage toPng(String html) throws IOException {
 
@@ -371,7 +423,12 @@ public class JhtmlKit {
 	}
 
 	/**
-	 * Font registration helper: if fontPath is a directory, register all .ttf and .otf files with the renderer builder. This allows using those fonts via CSS @font-family in HTML.
+	 * Builder configuration that registers every {@code .ttf} and {@code .otf} file found in
+	 * {@link #fontPath(String)} with the renderer builder.
+	 *
+	 * <p>Each file is registered under its main name, so {@code AlibabaPuHuiTi.ttf} becomes
+	 * available as {@code font-family: AlibabaPuHuiTi;} in CSS. Does nothing when no font path is
+	 * configured or the path is not a directory.</p>
 	 */
 	public final BaseBuilderConfig WITH_FOOTS = (builder) -> {
 		if (null != fontPath) {
@@ -392,271 +449,333 @@ public class JhtmlKit {
 	};
 
 	/**
-	 * pageWidth getter
+	 * Returns the configured page width.
 	 *
-	 * @return configured page width
+	 * @return page width in {@link #units()}, or {@code null} when it has not been configured
 	 */
-	public Float getPageWidth() {
+	public Float pageWidth() {
 		return pageWidth;
 	}
 
 	/**
-	 * pageWidth setter
+	 * Sets the page width.
 	 *
-	 * @param pageWidth page width value in configured units
+	 * @param pageWidth page width, expressed in {@link #units()}
+	 * @return this kit, so configuration calls can be chained
 	 */
-	public void setPageWidth(Float pageWidth) {
+	public JhtmlKit pageWidth(Float pageWidth) {
 		this.pageWidth = pageWidth;
+		return this;
 	}
 
 	/**
-	 * pageHeight getter
+	 * Returns the configured page height.
 	 *
-	 * @return configured page height
+	 * @return page height in {@link #units()}, or {@code null} when it has not been configured
 	 */
-	public Float getPageHeight() {
+	public Float pageHeight() {
 		return pageHeight;
 	}
 
 	/**
-	 * pageHeight setter
+	 * Sets the page height.
 	 *
-	 * @param pageHeight page height value in configured units
+	 * @param pageHeight page height, expressed in {@link #units()}
+	 * @return this kit, so configuration calls can be chained
 	 */
-	public void setPageHeight(Float pageHeight) {
+	public JhtmlKit pageHeight(Float pageHeight) {
 		this.pageHeight = pageHeight;
+		return this;
 	}
 
 	/**
-	 * units getter
+	 * Returns the unit used for the page size.
 	 *
-	 * @return units used for page size
+	 * @return the page size unit, {@link PageSizeUnits#MM} by default
 	 */
-	public PageSizeUnits getUnits() {
+	public PageSizeUnits units() {
 		return units;
 	}
 
 	/**
-	 * units setter
+	 * Sets the unit used for the page size.
 	 *
-	 * @param units units to use for page size
+	 * @param units page size unit, either {@link PageSizeUnits#MM} or {@link PageSizeUnits#INCHES}
+	 * @return this kit, so configuration calls can be chained
 	 */
-	public void setUnits(PageSizeUnits units) {
+	public JhtmlKit units(PageSizeUnits units) {
 		this.units = units;
+		return this;
 	}
 
 	/**
-	 * imageType getter
+	 * Returns the {@link BufferedImage} type used for rendered images.
 	 *
-	 * @return configured BufferedImage type
+	 * @return an image type constant, {@code TYPE_INT_RGB} by default
 	 */
-	public int getImageType() {
+	public int imageType() {
 		return imageType;
 	}
 
 	/**
-	 * imageType setter
+	 * Sets the {@link BufferedImage} type used for rendered images.
 	 *
-	 * @param imageType BufferedImage type constant
+	 * @param imageType an image type constant, for example {@code TYPE_INT_ARGB} when the
+	 *                  background must stay transparent
+	 * @return this kit, so configuration calls can be chained
 	 */
-	public void setImageType(int imageType) {
+	public JhtmlKit imageType(int imageType) {
 		this.imageType = imageType;
+		return this;
 	}
 
 	/**
-	 * scale getter
+	 * Returns the rendering scale factor.
 	 *
-	 * @return rendering scale factor
+	 * @return the scale multiplier, {@code 1.0} by default
 	 */
-	public double getScale() {
+	public double scale() {
 		return scale;
 	}
 
 	/**
-	 * scale setter
+	 * Sets the rendering scale factor, used to render at a higher or lower resolution.
 	 *
-	 * @param scale rendering scale multiplier
+	 * @param scale scale multiplier, {@code 2.0} renders at twice the default resolution
+	 * @return this kit, so configuration calls can be chained
 	 */
-	public void setScale(double scale) {
+	public JhtmlKit scale(double scale) {
 		this.scale = scale;
+		return this;
 	}
 
 	/**
-	 * fontPath getter
+	 * Returns the directory whose font files are registered before rendering.
 	 *
-	 * @return font directory path
+	 * @return the font directory path, or {@code null} when no directory is configured
 	 */
-	public String getFontPath() {
+	public String fontPath() {
 		return fontPath;
 	}
 
 	/**
-	 * fontPath  eg: java>AlibabaPuHuiTi.ttf use html> font-family: AlibabaPuHuiTi;
+	 * Sets the directory whose {@code .ttf} and {@code .otf} files are registered before rendering.
 	 *
-	 * @param fontPath directory that contains font files (.ttf, .otf)
+	 * <p>A registered file is available under its main name, so {@code AlibabaPuHuiTi.ttf} can be
+	 * used from CSS as {@code font-family: AlibabaPuHuiTi;}. This is independent of
+	 * {@link #useEnvFont(boolean)}, which only controls the environment fonts.</p>
+	 *
+	 * @param fontPath path of a directory containing font files
+	 * @return this kit, so configuration calls can be chained
 	 */
-	public void setFontPath(String fontPath) {
+	public JhtmlKit fontPath(String fontPath) {
 		this.fontPath = fontPath;
+		return this;
 	}
 
 	/**
-	 * Convenience alias for setFontPath: register a directory of fonts. eg: java>AlibabaPuHuiTi.ttf use html> font-family: AlibabaPuHuiTi;
+	 * Registers a font directory; alias of {@link #fontPath(String)}.
 	 *
-	 * @see setFontPath()
-	 * @param fontPath path to font directory
+	 * @param fontPath path of a directory containing font files
+	 * @return this kit, so configuration calls can be chained
 	 */
-	public void addFontDirectory(String fontPath) {
+	public JhtmlKit addFontDirectory(String fontPath) {
 		this.fontPath = fontPath;
+		return this;
 	}
 
 	/**
-	 * loggingEnabled getter
+	 * Returns whether OpenHTMLToPDF internal logging is enabled.
 	 *
-	 * @return whether OpenHTMLToPDF logging is enabled
+	 * @return {@code true} when logging is enabled, {@code false} otherwise
 	 */
-	public Boolean getLoggingEnabled() {
+	public Boolean loggingEnabled() {
 		return loggingEnabled;
 	}
 
 	/**
-	 * loggingEnabled setter
+	 * Enables or disables OpenHTMLToPDF internal logging for the next render call.
 	 *
-	 * @param loggingEnabled enable or disable internal logging
+	 * @param loggingEnabled {@code true} to collect log output, {@code false} to disable logging
+	 * @return this kit, so configuration calls can be chained
 	 */
-	public void setLoggingEnabled(Boolean loggingEnabled) {
+	public JhtmlKit loggingEnabled(Boolean loggingEnabled) {
 		this.loggingEnabled = loggingEnabled;
+		return this;
 	}
 
 	/**
-	 * Get the internal log StringBuilder if logging is enabled.
+	 * Returns the buffer that collects log output.
 	 *
-	 * @return StringBuilder containing log output, or null if logging is disabled
+	 * @return the log buffer, or {@code null} when logging is disabled or nothing has been logged
 	 */
-	public StringBuilder getLogStringBuilder() {
+	public StringBuilder logStringBuilder() {
 		return logStringBuilder;
 	}
-	public String getLogString() {
-		return logStringBuilder!=null? logStringBuilder.toString():null;
-	}
-	/**
-	 * Configure use of pixel units (px) for layout calculations.
-	 *Pixel Dimensions is the size parameter of an exponential character image in two-dimensional space, usually represented in two dimensions: length and width, with units of pixels (px). For example, the pixel dimension of a photo may be labeled as "1920 × 1080", indicating that it contains 1920 pixels in the length direction and 1080 pixels in the width direction.
-	 * @param useXp true to use pixel dimensions
-	 */
-	public void usePx(boolean usePx) {
-		this.usePx = usePx;
-	}
 
 	/**
-	 * Shortcut to enable pixel units. Pixel Dimensions is the size parameter of an exponential character image in two-dimensional space, usually represented in two dimensions: length and width, with units of pixels (px). For example, the pixel dimension of a photo may be labeled as "1920 × 1080", indicating that it contains 1920 pixels in the length direction and 1080 pixels in the width direction.
-	 */
-	public void usePx() {
-		this.usePx = true;
-	}
-
-	/**
-	 * baseDocumentUri getter
+	 * Returns the collected log output as text.
 	 *
-	 * @return base document URI used to resolve relative resources
+	 * @return the log text, or {@code null} when logging is disabled or nothing has been logged
 	 */
-	public String getBaseDocumentUri() {
+	public String logString() {
+		return logStringBuilder!=null? logStringBuilder.toString() : null;
+	}
+
+	/**
+	 * Selects whether layout is calculated in pixel dimensions or in physical units.
+	 *
+	 * <p>Pixel dimensions describe a raster image by its width and height in pixels, for example
+	 * {@code 1920 x 1080}. When enabled, CSS lengths are interpreted in {@code px}, which matches
+	 * screen-oriented content; when disabled, the page size unit set through {@link #units()} is
+	 * used instead.</p>
+	 *
+	 * @param usePx {@code true} to lay out in pixel dimensions, {@code false} to use physical units
+	 * @return this kit, so configuration calls can be chained
+	 */
+	public JhtmlKit usePx(boolean usePx) {
+		this.usePx = usePx;
+		return this;
+	}
+
+	/**
+	 * Enables pixel dimensions for layout; shortcut for {@code usePx(true)}.
+	 *
+	 * @return this kit, so configuration calls can be chained
+	 */
+	public JhtmlKit usePx() {
+		this.usePx = true;
+		return this;
+	}
+
+	/**
+	 * Selects whether fonts installed in the running environment are used.
+	 *
+	 * <p>{@code true} (default): the builder scans the JRE and OS font directories, so HTML can
+	 * reference system fonts directly by name, for example {@code font-family: "微软雅黑";} or
+	 * {@code font-family: SimSun;}, without registering any font file.</p>
+	 *
+	 * <p>{@code false}: only fonts registered through {@link #fontPath(String)} or added directly
+	 * on the builder are available. Use this when rendering must be deterministic across machines,
+	 * or when environment font scanning is slow or pulls in unwanted font sets.</p>
+	 *
+	 * <p>Environment fonts are scanned at render time ({@code toImage}, {@code toImages},
+	 * {@code toPdf}), so a change only affects subsequent render calls.</p>
+	 *
+	 * @param useEnvFont {@code true} to use environment fonts, {@code false} to use only registered fonts
+	 * @return this kit, so configuration calls can be chained
+	 */
+	public JhtmlKit useEnvFont(boolean useEnvFont) {
+		this.useEnvFont = useEnvFont;
+		return this;
+	}
+
+	/**
+	 * Returns the base URI used to resolve relative resources.
+	 *
+	 * @return the base document URI, or {@code null} when it has not been configured
+	 */
+	public String baseDocumentUri() {
 		return baseDocumentUri;
 	}
 
 	/**
-	 * baseDocumentUri setter
+	 * Sets the base URI used to resolve relative resources such as images and style sheets.
 	 *
-	 * @param baseDocumentUri the base document URI to resolve future relative resources (e.g. images)
+	 * @param baseDocumentUri base URI, for example {@code file:///D:/docs/} or an HTTP URL
+	 * @return this kit, so configuration calls can be chained
 	 */
-	public void setBaseDocumentUri(String baseDocumentUri) {
+	public JhtmlKit baseDocumentUri(String baseDocumentUri) {
 		this.baseDocumentUri = baseDocumentUri;
+		return this;
 	}
 
 	/**
-	 * Expose the underlying AsRenderer instance produced by the last rendering operation.
+	 * Returns the renderer produced by the most recent render call.
 	 *
-	 * @return AsRenderer or null if no rendering has occurred yet
+	 * @return the renderer, or {@code null} when no rendering has been performed yet
 	 */
-	public JhtmlRenderer getAsRenderer() {
+	public JhtmlRenderer asRenderer() {
 		return jhtmlRenderer;
 	}
 
-	///-----------------------------------------///
-	/// Static factory helpers for convenience. ///
-	///-----------------------------------------///
-	
+	/* --------------------------------------------------------------------- */
+	/* Static factory helpers                                                */
+	/* --------------------------------------------------------------------- */
+
 	/**
-	 * Create HtmlRender with default settings.
+	 * Creates a kit with the default configuration.
 	 *
-	 * @return new HtmlRender instance
+	 * @return a new kit
 	 */
 	public static JhtmlKit create() {
 		return new JhtmlKit();
 	}
 
 	/**
-	 * Create HtmlRender with specified page size.
+	 * Creates a kit with the given page size, using the default unit.
 	 *
-	 * @param pageWidth  page width
-	 * @param pageHeight page height
-	 * @return new HtmlRender instance
+	 * @param pageWidth  page width in {@link PageSizeUnits#MM}
+	 * @param pageHeight page height in {@link PageSizeUnits#MM}
+	 * @return a new kit
 	 */
 	public static JhtmlKit create(Float pageWidth, Float pageHeight) {
 		return new JhtmlKit(pageWidth, pageHeight);
 	}
 
 	/**
-	 * Create HtmlRender with specified page size and units.
+	 * Creates a kit with the given page size and unit.
 	 *
 	 * @param pageWidth  page width
 	 * @param pageHeight page height
-	 * @param units      units for page size
-	 * @return new HtmlRender instance
+	 * @param units      unit the width and height are expressed in
+	 * @return a new kit
 	 */
 	public static JhtmlKit create(Float pageWidth, Float pageHeight, PageSizeUnits units) {
 		return new JhtmlKit(pageWidth, pageHeight, units);
 	}
 
 	/**
-	 * Create HtmlRender with specified image type.
+	 * Creates a kit with the given image type.
 	 *
-	 * @param imageType {@link BufferedImage imageType}
-	 * @return new HtmlRender instance
+	 * @param imageType {@link BufferedImage} type constant, for example {@code TYPE_INT_RGB}
+	 * @return a new kit
 	 */
 	public static JhtmlKit create(int imageType) {
 		return new JhtmlKit(imageType);
 	}
 
 	/**
-	 * Create HtmlRender with specified image type and scale.
+	 * Creates a kit with the given image type and scale factor.
 	 *
-	 * @param imageType {@link BufferedImage imageType}
-	 * @param scale     rendering scale multiplier
-	 * @return new HtmlRender instance
+	 * @param imageType {@link BufferedImage} type constant, for example {@code TYPE_INT_RGB}
+	 * @param scale     rendering scale multiplier, {@code 1.0} means 1:1
+	 * @return a new kit
 	 */
 	public static JhtmlKit create(int imageType, double scale) {
 		return new JhtmlKit(imageType, scale);
 	}
 
 	/**
-	 * Create HtmlRender with full configuration.
+	 * Creates a kit with the full set of rendering options.
 	 *
 	 * @param pageWidth  page width
 	 * @param pageHeight page height
-	 * @param units      units for page size
-	 * @param imageType  {@link BufferedImage imageType}
-	 * @param scale      rendering scale multiplier
-	 * @return new HtmlRender instance
+	 * @param units      unit the width and height are expressed in
+	 * @param imageType  {@link BufferedImage} type constant, for example {@code TYPE_INT_RGB}
+	 * @param scale      rendering scale multiplier, {@code 1.0} means 1:1
+	 * @return a new kit
 	 */
 	public static JhtmlKit create(Float pageWidth, Float pageHeight, PageSizeUnits units, int imageType, double scale) {
 		return new JhtmlKit(pageWidth, pageHeight, units, imageType, scale);
 	}
+
 	/**
-	 * Read HTML content from an absolute file path.
+	 * Reads an HTML document from an absolute file path.
 	 *
-	 * @param absResPath absolute path to the HTML resource
-	 * @return HTML content as a UTF-8 string
-	 * @throws IOException on IO errors
+	 * @param absResPath absolute path of the HTML file
+	 * @return the file content, decoded as UTF-8
+	 * @throws IOException if the file cannot be read
 	 */
 	public static String readHtml(String absResPath) throws IOException {
 
@@ -667,10 +786,18 @@ public class JhtmlKit {
 
 	}
 
-	
-	///-----------------------------------------///
-	/// @Deprecated. @SuppressWarnings("unused")///
-	///-----------------------------------------///
+	/* --------------------------------------------------------------------- */
+	/* Deprecated samples kept for reference                                 */
+	/* --------------------------------------------------------------------- */
+	/**
+	 * Renders the first page with hard-coded sample settings.
+	 *
+	 * @param html     HTML document to render
+	 * @param filename target file name; currently only used by the commented-out sample code
+	 * @return the rendered first page
+	 * @throws IOException if the rendering fails
+	 * @deprecated Sample code kept for reference only; use {@link #toImage(String, BaseBuilderConfig...)}.
+	 */
 	@SuppressWarnings("unused")
 	@Deprecated
 	private BufferedImage runRendererSingle(String html, final String filename) throws IOException {
@@ -682,8 +809,8 @@ public class JhtmlKit {
 		JhtmlPageProcessor jhtmlPageProcessor = new JhtmlPageProcessor(BufferedImage.TYPE_INT_RGB, 2.0);
 
 		builder.useDefaultPageSize(650, 700, JhtmlRendererBuilder.PageSizeUnits.MM);
-		builder.useEnvironmentFonts(true);
-		// 开发模式下开启可以打印信息
+		builder.useEnvironmentFonts(useEnvFont);
+		// Fast mode and test mode are enabled for development diagnostics.
 		builder.useFastMode();
 		builder.testMode(true);
 
@@ -694,20 +821,23 @@ public class JhtmlKit {
 
 		builder.runFirstPage();
 
-		/*
-		 * Render Single Page Image
-		 */
+		// Return the rendered first page.
 		return jhtmlPageProcessor.getPageImages().get(0);
 
 		// ImageIO.write(image, "PNG", new File(filename));
 
-		/*
-		 * Render Multipage Image Files
-		 */
 		// builder.toPageProcessor(new DefaultPageProcessor(zeroBasedPageNumber -> new FileOutputStream(filename.replace(".png", "_" + zeroBasedPageNumber + ".png")), BufferedImage.TYPE_INT_ARGB, "PNG")).runPaged();
 
 	}
 
+	/**
+	 * Renders every page with hard-coded sample settings.
+	 *
+	 * @param resourcePath resource path, only used in the error message
+	 * @param html         HTML document to render
+	 * @return one image per page, or {@code null} when rendering fails
+	 * @deprecated Sample code kept for reference only; use {@link #toImages(String, BaseBuilderConfig...)}.
+	 */
 	@Deprecated
 	@SuppressWarnings("unused")
 	private List<BufferedImage> runRendererPaged(String resourcePath, String html) {
@@ -733,6 +863,14 @@ public class JhtmlKit {
 		return jhtmlPageProcessor.getPageImages();
 	}
 
+	/**
+	 * Renders an HTML document to a PNG file and, additionally, to one PNG file per page.
+	 *
+	 * @param html     HTML document to render
+	 * @param filename first output file name; paged output appends {@code _<page>.png}
+	 * @throws IOException if the rendering or the file writing fails
+	 * @deprecated Sample code kept for reference only; use {@link #toPng(String, String)}.
+	 */
 	@Deprecated
 	@SuppressWarnings("unused")
 	private void renderSamplePNG(String html, final String filename) throws IOException {
@@ -748,7 +886,7 @@ public class JhtmlKit {
 
 			builder.useDefaultPageSize(150, 130, JhtmlRendererBuilder.PageSizeUnits.MM);
 
-			builder.useEnvironmentFonts(true);
+			builder.useEnvironmentFonts(useEnvFont);
 			// 开发模式下开启可以打印信息
 			builder.useFastMode();
 			builder.testMode(true);
@@ -756,22 +894,27 @@ public class JhtmlKit {
 			String FONT_PATH = "D:\\myfonts";
 			builder.useFont(new File(FONT_PATH + "/zitijiaaizaoziyikong.ttf"), "bzff");
 
-			/*
-			 * Render Single Page Image
-			 */
+			// Render the single page image.
 			builder.toSinglePage(jhtmlPageProcessor).runFirstPage();
 			BufferedImage image = jhtmlPageProcessor.getPageImages().get(0);
 
 			ImageIO.write(image, "PNG", new File(filename));
 
-			/*
-			 * Render Multipage Image Files
-			 */
+			// Render the paged image files.
 			builder.toPageProcessor(new DefaultPageProcessor(zeroBasedPageNumber -> new FileOutputStream(filename.replace(".png", "_" + zeroBasedPageNumber + ".png")), BufferedImage.TYPE_INT_ARGB, "PNG")).runPaged();
 
 		}
 	}
 
+	/**
+	 * Renders an HTML document to PDF with SVG, MathML and LaTeX support, using the given
+	 * PDF/A conformance level.
+	 *
+	 * @param html            HTML document to render
+	 * @param pdfaConformance PDF/A conformance level to target
+	 * @param outputStream    stream that receives the PDF bytes
+	 * @throws IOException if the rendering or the writing fails
+	 */
 	@SuppressWarnings("unused")
 	private void renderPDF(String html, PdfAConformance pdfaConformance, OutputStream outputStream) throws IOException {
 		try (SVGDrawer svg = new BatikSVGDrawer(); SVGDrawer mathMl = new MathMLDrawer()) {
@@ -787,6 +930,15 @@ public class JhtmlKit {
 		}
 	}
 
+	/**
+	 * Enables HTML pre-processing with jsoup and returns the processor.
+	 *
+	 * <p>Once enabled, the HTML handed to {@code toImage} and {@code toImages} is converted by the
+	 * processor first; the returned processor can then be used to query element positions with the
+	 * {@code findBy*} / {@code selectFirst} helpers.</p>
+	 *
+	 * @return the installed {@link JhtmlJsoupProcessor}
+	 */
 	public JhtmlJsoupProcessor useJsoup() {
 		 
 		this.jhtmlProcessor = new JhtmlJsoupProcessor();

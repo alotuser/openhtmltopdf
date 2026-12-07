@@ -15,7 +15,7 @@ public class JpdfTest {
 		
 		JhtmlKit htmlRender = JhtmlKit.create();
 		htmlRender.addFontDirectory(fonts.getPath());
-		htmlRender.setLoggingEnabled(true);
+		htmlRender.loggingEnabled(true);
 		
 		
 		// htmlRender.toImage(html, BuilderConfig.WITH_CUSTOM);
@@ -29,7 +29,7 @@ public class JpdfTest {
 		
 		 
 
-		System.out.println("log:"+htmlRender.getLogString());
+		System.out.println("log:"+htmlRender.logString());
 		 
 
  
