@@ -1,36 +1,196 @@
-<html>
+<!DOCTYPE html>
+<html lang="zh-CN">
 <head>
-<style>
-    @page { size: 200px 150px; margin: 0; }
-    body { font-family: 'TestFont'; font-size: 12px; line-height: 16px; margin: 0; }
+<meta charset="UTF-8" />
+<title>电子价签 百分比模板</title>
+<!--
+  电子价签百分比自适应模板（openhtmltopdf 可渲染，浏览器同样适用）
 
-    /* An explicit line-height keeps the pagination geometry independent of the
-       font metrics: every line box is exactly 16px tall. */
-    .spacer { height: 122px; }
-    .auto   { border: 1px solid black; background-color: #99dd99; }
-    .fixed  { border: 1px solid black; background-color: #dd9999; height: 20px; }
+  一、布局全部百分比：画布 100%×100%；四行行高 22 / 44 / 14 / 20，内容全部水平居中
+  二、字号与留白用 em（相对 .tag 基准字号），换设备只改 .tag 一处 font-size
+  三、基准字号 = min(屏宽, 屏高×2) / 16：
+      128×64→8px   200×200→13px  250×122→15px  296×152→19px  296×128→16px
+      384×168→21px 480×280→30px  400×300→25px  512×368→32px  792×272→34px
+      648×480→40px 800×480→50px  880×528→55px  1200×825→75px 960×640→60px
+      1600×1200→100px
+-->
+<style>
+@page {
+   
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+html {
+    font-family: 'TestFont', sans-serif;
+}
+
+.tag {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border: 2px solid #000000;
+    background-color: #FFFFFF;
+    overflow: hidden;
+    font-size: 19px;
+}
+
+.row {
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.row-head {
+    height: 22%;
+    background-color: #FFFF00;
+}
+
+.row-price {
+    height: 44%;
+    background-color: #FFFFFF;
+}
+
+.row-info {
+    height: 14%;
+    background-color: #FFFFFF;
+}
+
+.row-foot {
+    height: 20%;
+    border-top: 1px solid #000000;
+    background-color: #FFFFFF;
+}
+
+.in {
+    width: 100%;
+    height: 100%;
+    border-collapse: collapse;
+}
+
+.in td {
+    padding: 0;
+    vertical-align: middle;
+    text-align: center;
+}
+
+.in td.pad {
+    padding: 0 0.4em;
+}
+
+.c-name {
+    font-size: 1em;
+    line-height: 1.3em;
+    font-weight: bold;
+    color: #000000;
+}
+
+.gap,
+.c-badge {
+    width: 3.2em;
+}
+
+.c-badge {
+    text-align: right;
+    padding-right: 0.4em;
+    line-height: 1em;
+}
+
+.badge {
+    display: inline-block;
+    width: 4.6em;
+    line-height: 1.5em;
+    font-size: 0.6em;
+    text-align: center;
+    vertical-align: middle;
+    background-color: #FF0000;
+    color: #FFFFFF;
+}
+
+.c-price {
+    font-size: 1em;
+    line-height: 1em;
+}
+
+.cur {
+    font-size: 0.85em;
+    font-weight: bold;
+    color: #FF0000;
+}
+
+.num {
+    font-size: 2.2em;
+    font-weight: bold;
+    color: #FF0000;
+}
+
+.unit {
+    font-size: 0.68em;
+    color: #000000;
+    padding-left: 0.25em;
+}
+
+.c-info {
+    font-size: 0.72em;
+    line-height: 1.2em;
+}
+
+.origin {
+    color: #000000;
+    text-decoration: line-through;
+}
+
+.c-foot {
+    font-size: 0.62em;
+    line-height: 1.2em;
+}
+
+.foot-text {
+    color: #000000;
+}
 </style>
 </head>
 <body>
-
-<!--
-A block whose border box starts on this page but whose FIRST line box does not fit
-in what is left of it must move to the next page as a whole. Painting the border and
-background across the break leaves an empty fragment stranded at the foot of the page,
-and, when the block has a fixed height, its pushed line lands below its own bottom
-border. Browsers break before such a block instead.
-Each spacer leaves 9px of the page below the box top - less than the 16px line box -
-so boxes 2 and 3 have to move. Box 1 is the control: it sits well inside page 1 and
-must not move.
--->
-
-<div class="auto">control, stays on page 1</div>
-
-<div class="spacer"></div>
-<div class="auto">auto height, moves to page 2</div>
-
-<div class="spacer"></div>
-<div class="fixed">fixed height, moves to page 3</div>
-
+<div class="tag">
+<div class="row row-head">
+<table class="in" cellpadding="0" cellspacing="0">
+<tr>
+<td class="gap"></td>
+<td class="c-name pad"><span>红富士苹果</span></td>
+<td class="c-badge"><span class="badge">会员价</span></td>
+</tr>
+</table>
+</div>
+<div class="row row-price">
+<table class="in" cellpadding="0" cellspacing="0">
+<tr>
+<td class="c-price pad"><span class="cur">&#165;</span><span class="num">9.90</span><span class="unit">/500g</span></td>
+</tr>
+</table>
+</div>
+<div class="row row-info">
+<table class="in" cellpadding="0" cellspacing="0">
+<tr>
+<td class="c-info pad"><span class="origin">原价 &#165;12.80</span></td>
+</tr>
+</table>
+</div>
+<div class="row row-foot">
+<table class="in" cellpadding="0" cellspacing="0">
+<tr>
+<td class="c-foot pad"><span class="foot-text">规格 500g/份　产地直供</span></td>
+</tr>
+</table>
+</div>
+</div>
 </body>
 </html>

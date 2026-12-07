@@ -25,10 +25,10 @@ public class JhtmlTest {
 		
 		JhtmlKit htmlRender = JhtmlKit.create(BufferedImage.TYPE_INT_RGB);
 		htmlRender.addFontDirectory(fonts.getPath());
-		htmlRender.setPageWidth(800f);
-		htmlRender.setPageHeight(300f);
-		htmlRender.setScale(1f);
-		htmlRender.setLoggingEnabled(true);
+		htmlRender.pageWidth(800f);
+		htmlRender.pageHeight(300f);
+		htmlRender.scale(1f);
+		htmlRender.loggingEnabled(true);
 		
 		JhtmlJsoupProcessor ajp= htmlRender.useJsoup();
 		
@@ -40,7 +40,7 @@ public class JhtmlTest {
 //		
 		htmlRender.toPng(html, "D://"+resHtml+".png");
 
-		System.out.println("log:"+htmlRender.getLogString());
+		System.out.println("log:"+htmlRender.logString());
 		String className=".original-price";
 
 		Map<org.jsoup.nodes.Element, Rectangle> mers = ajp.selectFirst(className);
