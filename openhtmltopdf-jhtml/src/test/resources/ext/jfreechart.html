@@ -1,0 +1,94 @@
+<html>
+<head>
+<style>
+@page {
+  margin: 0;
+}
+ 
+body {
+    margin: 0;
+    padding: 0;
+    font-family: '黑体';
+    background-color: white;
+}
+
+object {
+  margin-top: 8px;
+  border: 2px solid blue;
+  display: block;
+}
+</style>
+</head>
+<body>
+
+<object type="jfreechart/pie" style="width:400px;height:400px;" title="Fruit Pie Chart 1">
+    <data name="Apple" value="23.2" url="https://www.google.de?q=apple-pie"/>
+    <data name="Pear" value="43.2" url="https://www.google.de?q=pear-pie"/>
+    <data name="Orange" value="53.2" url="https://www.google.de?q=orange-pie"/>
+</object>
+
+<object type="jfreechart/pie" style="width:400px;height:200px;" title="Fruit Pie Chart 3">
+    <data name="Apple" value="23.2" url="https://www.google.de?q=apple-pie"/>
+    <data name="Pear" value="43.2" url="https://www.google.de?q=pear-pie"/>
+    <data name="Orange" value="53.2" url="https://www.google.de?q=orange-pie"/>
+</object>
+
+<object type="jfreechart/bar" style="width:400px;height:400px;" title="Fruit Bar Chart"
+        categories-title="Category" series-title="Series">
+    <data series="Value" category="Apple" value="23.2" url="https://www.google.de?q=apple"/>
+    <data series="Value" category="Pear" value="43.2" url="https://www.google.de?q=pear"/>
+    <data series="Value" category="Orange" value="33.2" url="https://www.google.de?q=orange"/>
+    <data series="Price/kg" category="Apple" value="2.2" url="https://www.google.de?q=apple-price"/>
+    <data series="Price/kg" category="Pear" value="4.2" url="https://www.google.de?q=pear-price"/>
+    <data series="Price/kg" category="Orange" value="5.2" url="https://www.google.de?q=orange-price"/>
+</object>
+
+<object type="jfreechart/line" style="width:450px;height:300px;" title="月度销量"
+        series-label="月份" categories-label="销量">
+    <data series="2025" category="1月" value="120" url="https://example.com/a"/>
+    <data series="2025" category="2月" value="180"/>
+    <data series="2025" category="3月" value="150"/>
+    <data series="2026" category="1月" value="200"/>
+    <data series="2026" category="2月" value="240"/>
+    <data series="2026" category="3月" value="310"/>
+</object>
+
+
+<!-- 点图：多系列 + 指定颜色（color 支持 #RGB、#RRGGBB、rgb(r,g,b)，同一系列取首个有效值） -->
+<object type="jfreechart/point" style="width:520px;height:320px;"
+        title="月度销售趋势" x-label="月份" y-label="销售额（万元）">
+    <data series="门店A" x="1" y="120" color="#e74c3c" url="#a1"/>
+    <data series="门店A" x="2" y="150" url="#a2"/>
+    <data series="门店A" x="3" y="132"/>
+    <data series="门店A" x="4" y="178"/>
+    <data series="门店A" x="5" y="160"/>
+    <data series="门店A" x="6" y="196"/>
+
+    <data series="门店B" x="1" y="98" color="#2980b9"/>
+    <data series="门店B" x="2" y="126"/>
+    <data series="门店B" x="3" y="142"/>
+    <data series="门店B" x="4" y="130"/>
+    <data series="门店B" x="5" y="168"/>
+    <data series="门店B" x="6" y="158"/>
+
+    <data series="门店C" x="1" y="75" color="rgb(39,174,96)"/>
+    <data series="门店C" x="2" y="88"/>
+    <data series="门店C" x="3" y="102"/>
+    <data series="门店C" x="4" y="96"/>
+    <data series="门店C" x="5" y="118"/>
+    <data series="门店C" x="6" y="134"/>
+</object>
+
+<!-- 点图：单系列，省略 series 归入「数据」，省略 x 按顺序从 1 递增，颜色用默认调色板 -->
+<object type="jfreechart/point" style="width:520px;height:240px;"
+        title="单系列示例" x-label="序号" y-label="库存">
+    <data y="150"/>
+    <data y="132"/>
+    <data y="168"/>
+    <data y="190"/>
+    <data y="176"/>
+</object>
+
+
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+    @page { size: 800px 480px; margin: 0; }
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'TestFont';
+        background-color: white;
+    }
+    .tag {
+        position: relative;
+        width: 792px;
+        height: 472px;
+        border: 4px solid black;
+        background-color: white;
+        overflow: hidden;
+    }
+
+    /* 顶部品牌色细条 */
+    .top-bar {
+        height: 10px;
+        background-color: yellow;
+    }
+
+    /* 标题区 */
+    .header {
+        height: 76px;
+    }
+    .name-mark {
+        display: inline-block;
+        width: 10px;
+        height: 48px;
+        background-color: red;
+        margin: 14px 0 0 40px;
+    }
+    .name {
+        display: inline-block;
+        height: 76px;
+        line-height: 76px;
+        margin-left: 16px;
+        font-size: 52px;
+        font-weight: bold;
+        color: black;
+        white-space: nowrap;
+        vertical-align: top;
+    }
+    .badge {
+        position: absolute;
+        top: 10px;
+        right: 0;
+        width: 124px;
+        height: 60px;
+        background-color: red;
+        color: white;
+        font-size: 36px;
+        font-weight: bold;
+        line-height: 60px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    /* 主体左右分栏 */
+    .main-table {
+        width: 792px;
+        height: 330px;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+    .col-left {
+        width: 384px;
+        vertical-align: top;
+        padding: 16px 0 0 40px;
+    }
+    .col-right {
+        width: 408px;
+        vertical-align: top;
+        text-align: center;
+        border-left: 2px solid red;
+        padding-top: 14px;
+    }
+
+    /* 左栏：产地 */
+    .origin-line {
+        height: 46px;
+        line-height: 46px;
+        white-space: nowrap;
+    }
+    .origin-label {
+        display: inline-block;
+        height: 46px;
+        line-height: 46px;
+        padding: 0 16px;
+        background-color: yellow;
+        color: black;
+        font-size: 26px;
+        font-weight: bold;
+    }
+    .origin-value {
+        display: inline-block;
+        height: 46px;
+        line-height: 46px;
+        padding: 0 20px;
+        margin-left: 8px;
+        background-color: black;
+        color: white;
+        font-size: 26px;
+        font-weight: bold;
+    }
+
+    /* 左栏：原价划线 */
+    .old-line {
+        margin-top: 10px;
+        white-space: nowrap;
+    }
+    .old-tag {
+        display: inline-block;
+        height: 34px;
+        line-height: 34px;
+        padding: 0 12px;
+        border: 2px solid black;
+        color: black;
+        font-size: 22px;
+        font-weight: bold;
+    }
+    .old-price {
+        display: inline-block;
+        margin-left: 12px;
+        font-size: 30px;
+        font-weight: bold;
+        color: black;
+        line-height: 34px;
+        text-decoration: line-through;
+    }
+
+    /* 左栏：复杂 MathML 公式 */
+    .math-box {
+        width: 302px;
+        margin-top: 10px;
+        border: 2px solid black;
+        background-color: white;
+        padding: 6px 12px;
+    }
+    .math-title {
+        font-size: 20px;
+        font-weight: bold;
+        color: black;
+        line-height: 24px;
+        white-space: nowrap;
+    }
+    .math-box math {
+        display: block;
+        font-family: 'TestFont';
+        font-size: 22px;
+        margin-top: 4px;
+    }
+
+    /* 左栏：SVG 折线图 */
+    .line-box {
+        width: 302px;
+        margin-top: 10px;
+        border: 2px solid black;
+        background-color: white;
+        padding: 6px 8px;
+    }
+    .line-title {
+        font-size: 20px;
+        font-weight: bold;
+        color: black;
+        line-height: 24px;
+        white-space: nowrap;
+    }
+
+    /* 右栏：SVG 扇形图 */
+    .pie-svg {
+        display: block;
+        margin: 0 auto;
+    }
+    .legend {
+        margin-top: 4px;
+        white-space: nowrap;
+    }
+    .legend-item {
+        display: inline-block;
+        font-size: 16px;
+        font-weight: bold;
+        color: black;
+        line-height: 20px;
+        margin: 0 6px;
+        white-space: nowrap;
+    }
+    .legend-dot {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 1px solid black;
+        margin-right: 4px;
+        vertical-align: middle;
+    }
+    .dot-red { background-color: red; }
+    .dot-yellow { background-color: yellow; }
+
+    .promo-tag {
+        display: inline-block;
+        height: 40px;
+        line-height: 40px;
+        padding: 0 20px;
+        margin-top: 8px;
+        background-color: red;
+        color: white;
+        font-size: 26px;
+        font-weight: bold;
+        white-space: nowrap;
+    }
+    .promo-price-line {
+        margin-top: 4px;
+        white-space: nowrap;
+    }
+    .price-num {
+        font-size: 108px;
+        font-weight: bold;
+        color: red;
+        line-height: 118px;
+    }
+    .price-unit {
+        font-size: 38px;
+        font-weight: bold;
+        color: red;
+        margin-left: 6px;
+    }
+
+    /* 底部信息条 */
+    .footer {
+        height: 52px;
+        line-height: 52px;
+        background-color: yellow;
+        color: black;
+        font-size: 24px;
+        font-weight: bold;
+        text-align: center;
+        white-space: nowrap;
+    }
+</style>
+</head>
+<body>
+    <div class="tag">
+        <div class="top-bar"></div>
+
+        <div class="header">
+            <span class="name-mark"></span><span class="name">胡萝卜</span>
+        </div>
+        <div class="badge">促销</div>
+
+        <table class="main-table">
+            <tr>
+                <td class="col-left">
+                    <div class="origin-line">
+                        <span class="origin-label">产地</span><span class="origin-value">山东</span>
+                    </div>
+                    <div class="old-line">
+                        <span class="old-tag">原价</span><span class="old-price">9.99 元</span>
+                    </div>
+
+                    <div class="math-box">
+                        <div class="math-title">数学公式演示</div>
+                        <math xmlns="http://www.w3.org/1998/Math/MathML" mathbackground="#fff">
+                            <mrow>
+                                <msup>
+                                    <mfenced>
+                                        <mrow>
+                                            <mi>a</mi>
+                                            <mo>+</mo>
+                                            <mi>b</mi>
+                                        </mrow>
+                                    </mfenced>
+                                    <mn>2</mn>
+                                </msup>
+                                <mo>=</mo>
+                                <msup>
+                                    <mrow><mi>a</mi></mrow>
+                                    <mrow><mn>2</mn></mrow>
+                                </msup>
+                                <mo>+</mo>
+                                <mn>2</mn>
+                                <mi>a</mi>
+                                <mi>b</mi>
+                                <mo>+</mo>
+                                <msup>
+                                    <mrow><mi>b</mi></mrow>
+                                    <mrow><mn>2</mn></mrow>
+                                </msup>
+                            </mrow>
+                        </math>
+                    </div>
+
+                    <div class="line-box">
+                        <div class="line-title">价格走势示意（元）</div>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="300" height="88" viewBox="0 0 300 88">
+                            <!-- 黄色网格线 -->
+                            <path d="M36,10 H290" style="stroke: yellow; stroke-width: 1; fill: none;"/>
+                            <path d="M36,37 H290" style="stroke: yellow; stroke-width: 1; fill: none;"/>
+                            <path d="M36,64 H290" style="stroke: yellow; stroke-width: 1; fill: none;"/>
+                            <!-- 黑色坐标轴 -->
+                            <path d="M36,10 V64 H290" style="stroke: black; stroke-width: 2; fill: none;"/>
+                            <!-- 红色折线 -->
+                            <path d="M60,10 L163,10 L266,60" style="stroke: red; stroke-width: 3; fill: none;"/>
+                            <!-- 数据点 -->
+                            <circle cx="60" cy="10" r="4.5" fill="red" stroke="black" stroke-width="1"/>
+                            <circle cx="163" cy="10" r="4.5" fill="red" stroke="black" stroke-width="1"/>
+                            <circle cx="266" cy="60" r="4.5" fill="red" stroke="black" stroke-width="1"/>
+                            <!-- 刻度文字 -->
+                            <text x="22" y="14" font-family="TestFont" font-size="11" fill="black">10</text>
+                            <text x="26" y="41" font-family="TestFont" font-size="11" fill="black">5</text>
+                            <text x="26" y="68" font-family="TestFont" font-size="11" fill="black">0</text>
+                            <!-- 数值标注 -->
+                            <text x="46" y="8" font-family="TestFont" font-size="12" font-weight="bold" fill="red">9.99</text>
+                            <text x="250" y="55" font-family="TestFont" font-size="12" font-weight="bold" fill="red">0.76</text>
+                            <!-- 节点标签 -->
+                            <text x="48" y="82" font-family="TestFont" font-size="12" fill="black">日常</text>
+                            <text x="151" y="82" font-family="TestFont" font-size="12" fill="black">日常</text>
+                            <text x="254" y="82" font-family="TestFont" font-size="12" font-weight="bold" fill="red">今日</text>
+                        </svg>
+                    </div>
+                </td>
+                <td class="col-right">
+                    <svg class="pie-svg" xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 100 100">
+                        <!-- 黄色大扇区：让利 9.23 元，约 92.4% -->
+                        <path d="M50,50 L70.22,10.92 A44,44 0 1,1 50,6 Z" fill="yellow" stroke="black" stroke-width="1.5"/>
+                        <!-- 红色小扇区：促销价 0.76 元，约 7.6% -->
+                        <path d="M50,50 L50,6 A44,44 0 0,1 70.22,10.92 Z" fill="red" stroke="black" stroke-width="1.5"/>
+                        <circle cx="50" cy="50" r="44" fill="none" stroke="black" stroke-width="1.5"/>
+                    </svg>
+                    <div class="legend">
+                        <span class="legend-item"><span class="legend-dot dot-red"></span>促销价0.76</span><span class="legend-item"><span class="legend-dot dot-yellow"></span>让利9.23</span>
+                    </div>
+                    <span class="promo-tag">促销价</span>
+                    <div class="promo-price-line">
+                        <span class="price-num">0.76</span><span class="price-unit">元</span>
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="footer">胡萝卜　·　产地山东　·　欢迎选购</div>
+    </div>
+</body>
+</html>

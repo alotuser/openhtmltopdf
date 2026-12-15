@@ -9,8 +9,11 @@ import java.util.Map;
 
 import javax.imageio.ImageIO;
 
+import com.openhtmltopdf.jhtml.config.BuilderConfig;
 import com.openhtmltopdf.jhtml.processor.JhtmlJsoupProcessor;
 import com.openhtmltopdf.jhtml.util.ImageCropUtil;
+import com.openhtmltopdf.mathmlsupport.MathMLDrawer;
+import com.openhtmltopdf.svgsupport.BatikSVGDrawer;
 
 import cn.alotus.core.io.resource.ResourceUtil;
 
@@ -30,6 +33,12 @@ public class JhtmlTest {
 		htmlRender.scale(1f);
 		htmlRender.loggingEnabled(true);
 		
+		// register several builder configurations at once; each render call applies them in order
+		htmlRender.configures(BuilderConfig.WITH_CHART,
+				builder -> builder.useSVGDrawer(new BatikSVGDrawer()),
+				builder -> builder.useMathMLDrawer(new MathMLDrawer()));
+
+		 
 		JhtmlJsoupProcessor ajp= htmlRender.useJsoup();
 		
 		// htmlRender.toImage(html, BuilderConfig.WITH_CUSTOM);
@@ -41,7 +50,8 @@ public class JhtmlTest {
 		htmlRender.toPng(html, "D://"+resHtml+".png");
 
 		System.out.println("log:"+htmlRender.logString());
-		String className=".original-price";
+		// "old-price" is the original-price block in 1.html
+		String className=".old-price";
 
 		Map<org.jsoup.nodes.Element, Rectangle> mers = ajp.selectFirst(className);
  

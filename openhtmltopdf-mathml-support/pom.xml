@@ -72,7 +72,7 @@
 		<dependency>
 			<groupId>de.rototor.jeuclid</groupId>
 			<artifactId>jeuclid-core</artifactId>
-			<version>3.1.12</version>
+			<version>3.1.14</version>
 			<exclusions>
 				<!-- jeuclid declares Batik 1.9, whose batik-svg-dom would win over the 1.17 one
 				     from svg-support (nearer in the tree) and mix 1.9 and 1.17 Batik jars.

@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.imageio.ImageIO;
@@ -138,6 +139,12 @@ public class JhtmlKit {
 	private StringBuilder logStringBuilder;
 
 	/**
+	 * Builder configurations registered through {@link #configures(BaseBuilderConfig...)}, applied
+	 * in order to every render call, before the configurations passed to that call.
+	 */
+	private final List<BaseBuilderConfig> configures = new ArrayList<>();
+
+	/**
 	 * Creates a kit with the default configuration.
 	 */
 	public JhtmlKit() {
@@ -215,7 +222,8 @@ public class JhtmlKit {
 	 * Renders the given HTML and returns the first page as an image.
 	 *
 	 * <p>Applies this kit's page size, font and layout settings, registers the fonts found in
-	 * {@link #fontPath(String)}, then applies the given builder configurations before rendering.
+	 * {@link #fontPath(String)}, then applies the configurations registered with
+	 * {@link #configures(BaseBuilderConfig...)} followed by the given builder configurations.
 	 * The produced {@link JhtmlRenderer} is kept and can be read with {@link #asRenderer()}.</p>
 	 *
 	 * @param html   HTML document to render
@@ -247,10 +255,8 @@ public class JhtmlKit {
 		//builder.useFastMode();
 		// register fonts if provided
 		WITH_FOOTS.configure(builder);
-		// apply external configurations
-		for (BaseBuilderConfig baseBuilderConfig : config) {
-			baseBuilderConfig.configure(builder);
-		}
+		// apply the configurations registered on this kit, then the ones given for this call
+		applyConfigures(builder, config);
 
 		builder.toSinglePage(jhtmlPageProcessor);
 
@@ -268,7 +274,8 @@ public class JhtmlKit {
 	 * Renders the given HTML and returns one image per page.
 	 *
 	 * <p>Uses the same configuration as {@link #toImage(String, BaseBuilderConfig...)} but renders
-	 * the whole document instead of the first page. The produced {@link JhtmlRenderer} is kept and
+	 * the whole document instead of the first page, including the configurations registered with
+	 * {@link #configures(BaseBuilderConfig...)}. The produced {@link JhtmlRenderer} is kept and
 	 * can be read with {@link #asRenderer()}.</p>
 	 *
 	 * @param html   HTML document to render
@@ -292,16 +299,55 @@ public class JhtmlKit {
 		//builder.useFastMode();
 		// register fonts if provided
 		WITH_FOOTS.configure(builder);
-		// apply external configurations
-		for (BaseBuilderConfig baseBuilderConfig : config) {
-			baseBuilderConfig.configure(builder);
-		}
+		// apply the configurations registered on this kit, then the ones given for this call
+		applyConfigures(builder, config);
 		builder.toPageProcessor(jhtmlPageProcessor);
 		jhtmlRenderer = builder.runPaged();
 
 		// Return one image per rendered page.
 		return jhtmlPageProcessor.getPageImages();
 
+	}
+
+	/**
+	 * Applies the configurations registered through {@link #configures(BaseBuilderConfig...)},
+	 * followed by the configurations given for the current call.
+	 *
+	 * <p>A configuration instance that is both registered and passed to the call is applied once
+	 * only, so registering {@code BuilderConfig.WITH_BASE} while {@code toPng} also passes it does
+	 * not configure the builder twice.</p>
+	 *
+	 * @param builder     builder receiving the configurations
+	 * @param callConfigs configurations passed to the render call, may be empty
+	 */
+	private void applyConfigures(JhtmlRendererBuilder builder, BaseBuilderConfig... callConfigs) {
+		for (BaseBuilderConfig registered : configures) {
+			if (!containsSameInstance(callConfigs, registered)) {
+				registered.configure(builder);
+			}
+		}
+		for (BaseBuilderConfig callConfig : callConfigs) {
+			callConfig.configure(builder);
+		}
+	}
+
+	/**
+	 * Tells whether the given array contains the target instance, compared by identity.
+	 *
+	 * @param array  array to search, may be {@code null}
+	 * @param target instance to look for
+	 * @return {@code true} when the same instance is present
+	 */
+	private static boolean containsSameInstance(BaseBuilderConfig[] array, BaseBuilderConfig target) {
+		if (array == null) {
+			return false;
+		}
+		for (BaseBuilderConfig item : array) {
+			if (item == target) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -417,7 +463,7 @@ public class JhtmlKit {
 	 */
 	public BufferedImage toPng(String html) throws IOException {
 
-		BufferedImage image = toImage(html, BuilderConfig.WITH_BASE);
+		BufferedImage image = toImage(html, BuilderConfig.WITH_DEFAULT);
 
 		return image;
 	}
@@ -668,6 +714,39 @@ public class JhtmlKit {
 	public JhtmlKit useEnvFont(boolean useEnvFont) {
 		this.useEnvFont = useEnvFont;
 		return this;
+	}
+
+	/**
+	 * Registers builder configurations applied to every render call of this kit.
+	 *
+	 * <p>Accepts any number of {@link BaseBuilderConfig} instances, for example
+	 * {@code configures(BuilderConfig.WITH_BASE, BuilderConfig.WITH_TEST)}; they are applied in the
+	 * given order, and before the configurations passed directly to
+	 * {@link #toImage(String, BaseBuilderConfig...)} or {@link #toImages(String, BaseBuilderConfig...)}.
+	 * Calling this method more than once appends to the registered list instead of replacing it.</p>
+	 *
+	 * @param configs builder configurations to register, applied in order on every render call
+	 * @return this kit, so configuration calls can be chained
+	 */
+	public JhtmlKit configures(BaseBuilderConfig... configs) {
+		if (configs != null) {
+			for (BaseBuilderConfig config : configs) {
+				if (config != null) {
+					this.configures.add(config);
+				}
+			}
+		}
+		return this;
+	}
+
+	/**
+	 * Returns the builder configurations registered through
+	 * {@link #configures(BaseBuilderConfig...)}.
+	 *
+	 * @return the registered configurations, in application order; never {@code null}
+	 */
+	public List<BaseBuilderConfig> configures() {
+		return configures;
 	}
 
 	/**
