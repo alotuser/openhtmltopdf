@@ -1,15 +1,17 @@
 package com.openhtmltopdf.svgsupport;
 
-import java.util.Set;
-import java.util.logging.Level;
-
+import com.openhtmltopdf.util.LogMessageId;
+import org.apache.batik.bridge.ExternalResourceSecurity;
 import org.apache.batik.bridge.FontFamilyResolver;
+import org.apache.batik.bridge.ScriptSecurity;
 import org.apache.batik.bridge.UserAgentAdapter;
 import org.apache.batik.util.ParsedURL;
 
 import com.openhtmltopdf.svgsupport.PDFTranscoder.OpenHtmlFontResolver;
-import com.openhtmltopdf.util.LogMessageId;
 import com.openhtmltopdf.util.XRLog;
+
+import java.util.Set;
+import java.util.logging.Level;
 
 public class OpenHtmlUserAgent extends UserAgentAdapter {
 

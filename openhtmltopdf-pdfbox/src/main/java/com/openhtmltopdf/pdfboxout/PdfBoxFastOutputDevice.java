@@ -221,25 +221,6 @@ public class PdfBoxFastOutputDevice extends AbstractOutputDevice implements Outp
 
     // Font Mapping for the Graphics2D output
     private PdfBoxGraphics2DFontTextDrawer _fontTextDrawer;
-
-    // CSS font of the graphics drawing that follows, as given by the drawer, or null to derive it
-    // from the AWT font
-    private FontSpecification _graphicsFont;
-
-    /**
-     * Sets the CSS font of the following {@code drawWithGraphics} call.
-     *
-     * <p>
-     * The PDF font is resolved from this family rather than from the AWT font family, so fonts
-     * registered under a CSS name, including web fonts, map to the right PDF font.
-     * </p>
-     *
-     * @param fontSpecification CSS font of the following graphics drawing, or {@code null} to reset
-     */
-    @Override
-    public void useGraphicsFont(FontSpecification fontSpecification) {
-        _graphicsFont = fontSpecification;
-    }
     
     // If we are attempting to be PDF/UA compliant (ie tagged pdf), a helper, otherwise null.
     private PdfBoxAccessibilityHelper _pdfUa;
@@ -1449,22 +1430,10 @@ public class PdfBoxFastOutputDevice extends AbstractOutputDevice implements Outp
                     protected PDFont mapFont(Font font, IFontTextDrawerEnv env) {
                         FontSpecification spec = new FontSpecification();
                         spec.size = font.getSize();
-
-                        // The font given by the drawer knows the CSS family, which is what the font
-                        // resolver accepts. An AWT font family may differ from it or, for a web
-                        // font, not be the registered name at all.
-                        FontSpecification graphicsFont = _graphicsFont;
-                        if (graphicsFont != null && graphicsFont.families != null
-                                && graphicsFont.families.length > 0) {
-                            spec.families = graphicsFont.families;
-                            spec.variant = graphicsFont.variant != null ? graphicsFont.variant : IdentValue.NORMAL;
-                        } else {
-                            spec.families = new String[] { font.getFamily() };
-                            spec.variant = IdentValue.NORMAL;
-                        }
-
+                        spec.families = new String[] { font.getFamily() };
                         spec.fontStyle = IdentValue.NORMAL;
                         spec.fontWeight = IdentValue.NORMAL;
+                        spec.variant = IdentValue.NORMAL;
                         if ((font.getStyle() & Font.BOLD) == Font.BOLD) {
                             spec.fontWeight = IdentValue.FONT_WEIGHT_700;
                         }
@@ -1479,7 +1448,7 @@ public class PdfBoxFastOutputDevice extends AbstractOutputDevice implements Outp
 						 */
                         if (fsFont.getFontDescriptions().size() == 1) {
                             if (fontDescription.getFont().getName().equals("Times-Roman")
-                                    && !spec.families[0].equals("Times New Roman")) {
+                                    && !(font.getFamily().equals("Times New Roman"))) {
 								/*
 								 * We did not find the font, this is the generic default fallback font.
 								 * So use the vectorized text shapes.

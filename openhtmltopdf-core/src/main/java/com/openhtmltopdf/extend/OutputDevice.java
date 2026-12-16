@@ -24,7 +24,6 @@ import com.openhtmltopdf.css.style.CalculatedStyle;
 import com.openhtmltopdf.css.style.derived.BorderPropertySet;
 import com.openhtmltopdf.css.style.derived.FSLinearGradient;
 import com.openhtmltopdf.css.style.derived.FSRadialGradient;
-import com.openhtmltopdf.css.value.FontSpecification;
 import com.openhtmltopdf.render.*;
 import com.openhtmltopdf.util.LogMessageId;
 import com.openhtmltopdf.util.XRLog;
@@ -190,28 +189,7 @@ public interface OutputDevice {
 	 */
 	default void popOpacity() {
 	}
-
-	/**
-	 * Tells the output device which CSS font text drawn through
-	 * {@link #drawWithGraphics(float, float, float, float, OutputDeviceGraphicsDrawer)} belongs to.
-	 *
-	 * <p>
-	 * Drawing through a {@link java.awt.Graphics2D} hands the device only an AWT font, whose family
-	 * name does not necessarily match the CSS family name (web fonts and aliased families in
-	 * particular). Devices that need to resolve the font again with the renderer font resolver,
-	 * such as the PDF output device, can use the given specification instead of reverse engineering
-	 * one from the AWT font.
-	 * </p>
-	 *
-	 * <p>
-	 * The default does nothing, which is correct for devices that draw with AWT fonts directly.
-	 * </p>
-	 *
-	 * @param fontSpecification CSS font of the following graphics drawing, or {@code null} to reset
-	 */
-	default void useGraphicsFont(FontSpecification fontSpecification) {
-	}
-
+	
 	/**
 	 * Propagate the structure heirachy to allow for PDF/UA compliance.
 	 */
