@@ -6,6 +6,7 @@ import com.openhtmltopdf.extend.OutputDeviceGraphicsDrawer;
 import com.openhtmltopdf.jhtml.support.JFreeChartAttrs;
 import com.openhtmltopdf.jhtml.support.JFreeChartColorSupport;
 import com.openhtmltopdf.jhtml.support.JFreeChartFontSupport;
+import com.openhtmltopdf.jhtml.support.JFreeChartTheme;
 import com.openhtmltopdf.render.RenderingContext;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartRenderingInfo;
@@ -59,6 +60,25 @@ import static com.openhtmltopdf.jhtml.drawer.JFreeChartBarDiagramObjectDrawer.bu
  */
 public class JFreeChartPieDiagramObjectDrawer implements FSObjectDrawer {
 
+	/** 图表配色，由 {@code JhtmlKit#chartTheme} 注入。 */
+	private final JFreeChartTheme chartTheme;
+
+	/**
+	 * 使用默认配色。
+	 */
+	public JFreeChartPieDiagramObjectDrawer() {
+		this(JFreeChartTheme.create());
+	}
+
+	/**
+	 * 使用指定配色。
+	 *
+	 * @param chartTheme 图表配色，{@code null} 时使用默认主题
+	 */
+	public JFreeChartPieDiagramObjectDrawer(JFreeChartTheme chartTheme) {
+		this.chartTheme = chartTheme == null ? JFreeChartTheme.create() : chartTheme;
+	}
+
 	@Override
 	public Map<Shape, String> drawObject(Element e, final double x, final double y, final double width, final double height, OutputDevice outputDevice, RenderingContext ctx, final int dotsPerPixel) {
 		DefaultPieDataset<String> dataset = new DefaultPieDataset<>();
@@ -86,8 +106,8 @@ public class JFreeChartPieDiagramObjectDrawer implements FSObjectDrawer {
 		}
 
 		final JFreeChart chart1 = ChartFactory.createPieChart(e.getAttribute(JFreeChartAttrs.ATTR_TITLE), dataset, false, false, true);
-		// 按 <object> 属性或 CSS 计算样式设置图表字体，取不到时保持默认外观
-		JFreeChartFontSupport.applyFromStyle(chart1, e, ctx, outputDevice);
+		// 按 <object> 属性或 CSS 计算样式设置图表字体，取不到时保持默认外观；配色取本抽屉的主题
+		JFreeChartFontSupport.applyFromStyle(chart1, e, ctx, outputDevice, chartTheme);
 		PiePlot<?> plot = (PiePlot<?>) chart1.getPlot();
 		for (Map.Entry<String, Color> entry : sectionColors.entrySet()) {
 			plot.setSectionPaint(entry.getKey(), entry.getValue());

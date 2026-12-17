@@ -24,9 +24,9 @@ public class JfreechartTest {
 		htmlRender.loggingEnabled(true);
 
 		// register several builder configurations at once; each render call applies them in order
-		htmlRender.configures(
-				BuilderConfig.WITH_CHART
-		);
+//		htmlRender.configures(
+//				BuilderConfig.WITH_CHART
+//		);
 
 		htmlRender.toPng(html, TestOut.path(resHtml + ".png"));
 

@@ -35,6 +35,27 @@ public final class JFreeChartAttrs {
 	/** 散点图纵轴标题 */
 	public static final String ATTR_Y_LABEL = "y-label";
 
+	/**
+	 * 总开关：是否显示顶部标题、两侧轴标题与图例，默认显示。
+	 *
+	 * <p>
+	 * 为 {@code false} 时四项一起隐藏，此时下面的单项开关不再参与。
+	 * </p>
+	 */
+	public static final String ATTR_SHOW_TITLE = "show-title";
+
+	/** 左侧标题（纵轴、数值轴标题）开关，默认显示 */
+	public static final String ATTR_SHOW_LEFT_TITLE = "show-left-title";
+
+	/** 底部标题与底部图例开关，默认显示；为 {@code false} 时两者一起隐藏 */
+	public static final String ATTR_SHOW_BOTTOM_TITLE = "show-bottom-title";
+
+	/** 旧写法，等价于同时设置左侧与底部标题，仅作兼容读取 */
+	public static final String ATTR_SHOW_AXIS_TITLE = "show-axis-title";
+
+	/** 旧写法，等价于 {@link #ATTR_SHOW_BOTTOM_TITLE}，仅作兼容读取 */
+	public static final String ATTR_SHOW_LEGEND = "show-legend";
+
 	/* ============================ 数据属性 ============================ */
 
 	/** 系列名称，柱状图、折线图、散点图使用 */

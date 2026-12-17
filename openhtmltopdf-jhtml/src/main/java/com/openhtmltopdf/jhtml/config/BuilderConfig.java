@@ -29,6 +29,7 @@ import com.openhtmltopdf.jhtml.drawer.JFreeChartBarDiagramObjectDrawer;
 import com.openhtmltopdf.jhtml.drawer.JFreeChartLineDiagramObjectDrawer;
 import com.openhtmltopdf.jhtml.drawer.JFreeChartPieDiagramObjectDrawer;
 import com.openhtmltopdf.jhtml.drawer.JFreeChartPointDiagramObjectDrawer;
+import com.openhtmltopdf.jhtml.support.JFreeChartTheme;
 import com.openhtmltopdf.latexsupport.LaTeXDOMMutator;
 import com.openhtmltopdf.mathmlsupport.MathMLDrawer;
 import com.openhtmltopdf.objects.StandardObjectDrawerFactory;
@@ -231,26 +232,54 @@ public class BuilderConfig {
 	 * @return 默认对象抽屉工厂
 	 */
 	public static DefaultObjectDrawerFactory buildObjectDrawerFactory() {
+		return buildObjectDrawerFactory(JFreeChartTheme.create());
+	}
+
+	/**
+	 * 构建对象抽屉工厂：标准抽屉 + 自定义二叉树抽屉 + 带指定配色的图表抽屉。
+	 *
+	 * <p>
+	 * 与无参版本的区别只在图表配色，用于把 {@code JhtmlKit#chartTheme} 传给四个图表抽屉。
+	 * </p>
+	 *
+	 * @param chartTheme 图表配色，{@code null} 时使用默认主题
+	 * @return 对象抽屉工厂
+	 */
+	public static DefaultObjectDrawerFactory buildObjectDrawerFactory(JFreeChartTheme chartTheme) {
 		DefaultObjectDrawerFactory objectDrawerFactory = new StandardObjectDrawerFactory();
 		objectDrawerFactory.registerDrawer("custom/binary-tree", new CustomObjectDrawerBinaryTree());
-		objectDrawerFactory.registerDrawer("jfreechart/pie", new JFreeChartPieDiagramObjectDrawer());
-		objectDrawerFactory.registerDrawer("jfreechart/bar", new JFreeChartBarDiagramObjectDrawer());
-		objectDrawerFactory.registerDrawer("jfreechart/line", new JFreeChartLineDiagramObjectDrawer());
-		objectDrawerFactory.registerDrawer("jfreechart/point", new JFreeChartPointDiagramObjectDrawer());
+		objectDrawerFactory.registerDrawer("jfreechart/pie", new JFreeChartPieDiagramObjectDrawer(chartTheme));
+		objectDrawerFactory.registerDrawer("jfreechart/bar", new JFreeChartBarDiagramObjectDrawer(chartTheme));
+		objectDrawerFactory.registerDrawer("jfreechart/line", new JFreeChartLineDiagramObjectDrawer(chartTheme));
+		objectDrawerFactory.registerDrawer("jfreechart/point", new JFreeChartPointDiagramObjectDrawer(chartTheme));
 		return objectDrawerFactory;
 	}
 
 	
  
-	
+	/**
+	 * 构建只含图表抽屉的工厂，使用默认配色。
+	 *
+	 * @return 图表抽屉工厂
+	 */
 	public static DefaultObjectDrawerFactory buildObjectJFreeChartDrawerFactory() {
+		return buildObjectJFreeChartDrawerFactory(JFreeChartTheme.create());
+	}
+
+	/**
+	 * 构建只含图表抽屉的工厂，四个抽屉共用指定配色。
+	 *
+	 * @param chartTheme 图表配色，{@code null} 时使用默认主题
+	 * @return 图表抽屉工厂
+	 */
+	public static DefaultObjectDrawerFactory buildObjectJFreeChartDrawerFactory(JFreeChartTheme chartTheme) {
 		
 		DefaultObjectDrawerFactory factory = new StandardObjectDrawerFactory();
 
-		factory.registerDrawer("jfreechart/pie",  new JFreeChartPieDiagramObjectDrawer());
-		factory.registerDrawer("jfreechart/bar",  new JFreeChartBarDiagramObjectDrawer());
-		factory.registerDrawer("jfreechart/line", new JFreeChartLineDiagramObjectDrawer());
-		factory.registerDrawer("jfreechart/point", new JFreeChartPointDiagramObjectDrawer());
+		factory.registerDrawer("jfreechart/pie",  new JFreeChartPieDiagramObjectDrawer(chartTheme));
+		factory.registerDrawer("jfreechart/bar",  new JFreeChartBarDiagramObjectDrawer(chartTheme));
+		factory.registerDrawer("jfreechart/line", new JFreeChartLineDiagramObjectDrawer(chartTheme));
+		factory.registerDrawer("jfreechart/point", new JFreeChartPointDiagramObjectDrawer(chartTheme));
 		
 		return factory;
 		
@@ -721,7 +750,17 @@ public class BuilderConfig {
 	 * @return 对象抽屉工厂
 	 */
 	public static DefaultObjectDrawerFactory buildAllObjectDrawerFactory() {
-		DefaultObjectDrawerFactory factory = buildObjectJFreeChartDrawerFactory();
+		return buildAllObjectDrawerFactory(JFreeChartTheme.create());
+	}
+
+	/**
+	 * 构建包含全部内置对象抽屉的工厂，图表抽屉使用指定配色。
+	 *
+	 * @param chartTheme 图表配色，{@code null} 时使用默认主题
+	 * @return 对象抽屉工厂
+	 */
+	public static DefaultObjectDrawerFactory buildAllObjectDrawerFactory(JFreeChartTheme chartTheme) {
+		DefaultObjectDrawerFactory factory = buildObjectJFreeChartDrawerFactory(chartTheme);
 		factory.registerDrawer("custom/binary-tree", new CustomObjectDrawerBinaryTree());
 		return factory;
 	}

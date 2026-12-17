@@ -33,6 +33,7 @@ import com.openhtmltopdf.extend.OutputDeviceGraphicsDrawer;
 import com.openhtmltopdf.jhtml.support.JFreeChartAttrs;
 import com.openhtmltopdf.jhtml.support.JFreeChartColorSupport;
 import com.openhtmltopdf.jhtml.support.JFreeChartFontSupport;
+import com.openhtmltopdf.jhtml.support.JFreeChartTheme;
 import com.openhtmltopdf.render.RenderingContext;
 
 /**
@@ -80,6 +81,25 @@ public class JFreeChartPointDiagramObjectDrawer implements FSObjectDrawer {
 	/** 未指定 x 时的起始横坐标。 */
 	private static final double DEFAULT_X_START = 1d;
 
+	/** 图表配色，由 {@code JhtmlKit#chartTheme} 注入。 */
+	private final JFreeChartTheme chartTheme;
+
+	/**
+	 * 使用默认配色。
+	 */
+	public JFreeChartPointDiagramObjectDrawer() {
+		this(JFreeChartTheme.create());
+	}
+
+	/**
+	 * 使用指定配色。
+	 *
+	 * @param chartTheme 图表配色，{@code null} 时使用默认主题
+	 */
+	public JFreeChartPointDiagramObjectDrawer(JFreeChartTheme chartTheme) {
+		this.chartTheme = chartTheme == null ? JFreeChartTheme.create() : chartTheme;
+	}
+
 	@Override
 	public Map<Shape, String> drawObject(Element e, final double x, final double y, final double width, final double height, OutputDevice outputDevice, RenderingContext ctx, final int dotsPerPixel) {
 		// 保持插入顺序，使点序号与 <data> 顺序一致，便于按序号回查链接
@@ -94,8 +114,8 @@ public class JFreeChartPointDiagramObjectDrawer implements FSObjectDrawer {
 
 		final JFreeChart chart = ChartFactory.createScatterPlot(e.getAttribute(JFreeChartAttrs.ATTR_TITLE), e.getAttribute(JFreeChartAttrs.ATTR_X_LABEL),
 				e.getAttribute(JFreeChartAttrs.ATTR_Y_LABEL), dataset, PlotOrientation.VERTICAL, true, false, false);
-		// 按 <object> 属性或 CSS 计算样式设置图表字体，取不到时保持默认外观
-		JFreeChartFontSupport.applyFromStyle(chart, e, ctx, outputDevice);
+		// 按 <object> 属性或 CSS 计算样式设置图表字体，取不到时保持默认外观；配色取本抽屉的主题
+		JFreeChartFontSupport.applyFromStyle(chart, e, ctx, outputDevice, chartTheme);
 
 		XYPlot plot = chart.getXYPlot();
 		XYLineAndShapeRenderer renderer = (XYLineAndShapeRenderer) plot.getRenderer();

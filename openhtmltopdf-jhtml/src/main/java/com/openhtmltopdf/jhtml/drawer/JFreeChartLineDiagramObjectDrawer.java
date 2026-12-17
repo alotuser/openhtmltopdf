@@ -27,6 +27,7 @@ import com.openhtmltopdf.extend.OutputDeviceGraphicsDrawer;
 import com.openhtmltopdf.jhtml.support.JFreeChartAttrs;
 import com.openhtmltopdf.jhtml.support.JFreeChartColorSupport;
 import com.openhtmltopdf.jhtml.support.JFreeChartFontSupport;
+import com.openhtmltopdf.jhtml.support.JFreeChartTheme;
 import com.openhtmltopdf.render.RenderingContext;
 
 /**
@@ -70,6 +71,25 @@ import com.openhtmltopdf.render.RenderingContext;
  */
 public class JFreeChartLineDiagramObjectDrawer implements FSObjectDrawer {
 
+	/** 图表配色，由 {@code JhtmlKit#chartTheme} 注入。 */
+	private final JFreeChartTheme chartTheme;
+
+	/**
+	 * 使用默认配色。
+	 */
+	public JFreeChartLineDiagramObjectDrawer() {
+		this(JFreeChartTheme.create());
+	}
+
+	/**
+	 * 使用指定配色。
+	 *
+	 * @param chartTheme 图表配色，{@code null} 时使用默认主题
+	 */
+	public JFreeChartLineDiagramObjectDrawer(JFreeChartTheme chartTheme) {
+		this.chartTheme = chartTheme == null ? JFreeChartTheme.create() : chartTheme;
+	}
+
 	@SuppressWarnings("unchecked")
 	@Override
 	public Map<Shape, String> drawObject(Element e, final double x, final double y, final double width, final double height, OutputDevice outputDevice, RenderingContext ctx, final int dotsPerPixel) {
@@ -100,8 +120,8 @@ public class JFreeChartLineDiagramObjectDrawer implements FSObjectDrawer {
 		}
 
 		final JFreeChart chart = ChartFactory.createLineChart(e.getAttribute(JFreeChartAttrs.ATTR_TITLE), e.getAttribute(JFreeChartAttrs.ATTR_SERIES_LABEL), e.getAttribute(JFreeChartAttrs.ATTR_CATEGORIES_LABEL), dataset);
-		// 按 <object> 属性或 CSS 计算样式设置图表字体，取不到时保持默认外观
-		JFreeChartFontSupport.applyFromStyle(chart, e, ctx, outputDevice);
+		// 按 <object> 属性或 CSS 计算样式设置图表字体，取不到时保持默认外观；配色取本抽屉的主题
+		JFreeChartFontSupport.applyFromStyle(chart, e, ctx, outputDevice, chartTheme);
 		CategoryPlot plot = chart.getCategoryPlot();
 		// 按系列顺序套用 fill 颜色，未指定的系列保留默认调色板
 		List<Comparable<?>> seriesKeys = dataset.getRowKeys();

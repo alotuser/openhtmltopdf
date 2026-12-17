@@ -1,0 +1,398 @@
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8"/>
+<style>
+    @page { size: 800px 480px; margin: 0; }
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'TestFont';
+        background-color: white;
+    }
+    .tag {
+        position: relative;
+        width: 792px;
+        height: 472px;
+        border: 4px solid black;
+        background-color: white;
+        overflow: hidden;
+    }
+
+    /* 顶部黄色细条 */
+    .top-bar {
+        height: 8px;
+        background-color: yellow;
+    }
+
+    /* 标题区 */
+    .header {
+        height: 66px;
+    }
+    .name-mark {
+        display: inline-block;
+        width: 10px;
+        height: 44px;
+        background-color: red;
+        margin: 11px 0 0 38px;
+    }
+    .name {
+        display: inline-block;
+        height: 66px;
+        line-height: 66px;
+        margin-left: 16px;
+        font-size: 50px;
+        font-weight: bold;
+        color: black;
+        white-space: nowrap;
+        vertical-align: top;
+    }
+    .badge {
+        position: absolute;
+        top: 8px;
+        right: 0;
+        width: 124px;
+        height: 56px;
+        background-color: red;
+        color: white;
+        font-size: 34px;
+        font-weight: bold;
+        line-height: 56px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    /* 主体左右分栏 */
+    .main-table {
+        width: 792px;
+        height: 268px;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+    .col-left {
+        width: 356px;
+        vertical-align: top;
+        padding: 12px 0 0 38px;
+    }
+    .col-right {
+        width: 436px;
+        vertical-align: top;
+        border-left: 2px solid red;
+        padding-top: 10px;
+    }
+
+    /* 产地 */
+    .origin-line {
+        height: 44px;
+        line-height: 44px;
+        white-space: nowrap;
+    }
+    .origin-label {
+        display: inline-block;
+        height: 44px;
+        line-height: 44px;
+        padding: 0 16px;
+        background-color: yellow;
+        color: black;
+        font-size: 25px;
+        font-weight: bold;
+    }
+    .origin-value {
+        display: inline-block;
+        height: 44px;
+        line-height: 44px;
+        padding: 0 20px;
+        margin-left: 8px;
+        background-color: black;
+        color: white;
+        font-size: 25px;
+        font-weight: bold;
+    }
+
+    /* 原价划线 */
+    .old-line {
+        margin-top: 12px;
+        white-space: nowrap;
+    }
+    .old-tag {
+        display: inline-block;
+        height: 34px;
+        line-height: 34px;
+        padding: 0 12px;
+        border: 2px solid black;
+        color: black;
+        font-size: 22px;
+        font-weight: bold;
+    }
+    .old-price {
+        display: inline-block;
+        margin-left: 12px;
+        font-size: 30px;
+        font-weight: bold;
+        color: black;
+        line-height: 34px;
+        text-decoration: line-through;
+    }
+
+    /* MathML 公式 */
+    .math-box {
+        width: 292px;
+        margin-top: 14px;
+        border: 2px solid black;
+        background-color: white;
+        padding: 8px 12px;
+    }
+    .math-title {
+        font-size: 20px;
+        font-weight: bold;
+        color: black;
+        line-height: 22px;
+        white-space: nowrap;
+    }
+    .math-box math {
+        display: block;
+        font-family: 'TestFont';
+        font-size: 21px;
+        margin-top: 6px;
+    }
+
+    /* 右侧：促销价 */
+    .promo-tag-line {
+        height: 38px;
+        line-height: 38px;
+        text-align: center;
+    }
+    .promo-tag {
+        display: inline-block;
+        height: 36px;
+        line-height: 36px;
+        padding: 0 22px;
+        background-color: red;
+        color: white;
+        font-size: 25px;
+        font-weight: bold;
+        white-space: nowrap;
+    }
+    .right-table {
+        width: 436px;
+        height: 210px;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+    .price-cell {
+        width: 248px;
+        text-align: center;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+    .price-num {
+        font-size: 100px;
+        font-weight: bold;
+        color: red;
+        line-height: 112px;
+    }
+    .price-unit {
+        font-size: 34px;
+        font-weight: bold;
+        color: red;
+        margin-left: 4px;
+    }
+    .price-note {
+        margin-top: 6px;
+        font-size: 18px;
+        font-weight: bold;
+        color: black;
+        white-space: nowrap;
+    }
+
+    /* 右侧：饼图卡片 */
+    .pie-cell {
+        width: 188px;
+        vertical-align: middle;
+        text-align: center;
+    }
+    .pie-card {
+        width: 172px;
+        border: 2px solid black;
+        background-color: white;
+    }
+    .pie-head {
+        height: 30px;
+        line-height: 30px;
+        background-color: yellow;
+        color: black;
+        font-size: 18px;
+        font-weight: bold;
+        text-align: center;
+        white-space: nowrap;
+    }
+    .pie-body {
+        height: 132px;
+        text-align: center;
+    }
+    .pie-legend {
+        font-size: 14px;
+        font-weight: bold;
+        color: black;
+        line-height: 19px;
+        white-space: nowrap;
+        text-align: left;
+        padding-left: 18px;
+    }
+    .legend-dot {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border: 1px solid black;
+        margin-right: 4px;
+        vertical-align: middle;
+    }
+    .dot-red { background-color: red; }
+    .dot-yellow { background-color: yellow; }
+
+    /* 底部折线图 */
+    .line-table {
+        width: 792px;
+        height: 82px;
+        border-collapse: collapse;
+        table-layout: fixed;
+        border-top: 2px solid black;
+    }
+    .line-title-cell {
+        width: 196px;
+        vertical-align: middle;
+        padding-left: 38px;
+    }
+    .line-title {
+        font-size: 21px;
+        font-weight: bold;
+        color: black;
+        line-height: 27px;
+        white-space: nowrap;
+    }
+    .line-sub {
+        font-size: 15px;
+        color: black;
+        line-height: 21px;
+        white-space: nowrap;
+    }
+    .line-chart-cell {
+        width: 596px;
+        vertical-align: middle;
+        text-align: center;
+    }
+
+    /* 底部信息条 */
+    .footer {
+        height: 48px;
+        line-height: 48px;
+        background-color: yellow;
+        color: black;
+        font-size: 23px;
+        font-weight: bold;
+        text-align: center;
+        white-space: nowrap;
+    }
+</style>
+</head>
+<body>
+    <div class="tag">
+        <div class="top-bar"></div>
+
+        <div class="header">
+            <span class="name-mark"></span><span class="name">胡萝卜</span>
+        </div>
+        <div class="badge">促销</div>
+
+        <table class="main-table">
+            <tr>
+                <td class="col-left">
+                    <div class="origin-line">
+                        <span class="origin-label">产地</span><span class="origin-value">山东</span>
+                    </div>
+                    <div class="old-line">
+                        <span class="old-tag">原价</span><span class="old-price">9.99 元</span>
+                    </div>
+                    <div class="math-box">
+                        <div class="math-title">价格公式</div>
+                        <math xmlns="http://www.w3.org/1998/Math/MathML" mathbackground="#fff">
+                            <mrow>
+                                <msup>
+                                    <mfenced>
+                                        <mrow>
+                                            <mn>9.99</mn>
+                                            <mo>−</mo>
+                                            <mn>0.76</mn>
+                                        </mrow>
+                                    </mfenced>
+                                    <mrow><mn>1</mn></mrow>
+                                </msup>
+                                <mo>=</mo>
+                                <mn>9.23</mn>
+                                <mo>元</mo>
+                            </mrow>
+                        </math>
+                    </div>
+                </td>
+                <td class="col-right">
+                    <div class="promo-tag-line"><span class="promo-tag">促销价</span></div>
+                    <table class="right-table">
+                        <tr>
+                            <td class="price-cell">
+                                <span class="price-num">0.76</span><span class="price-unit">元</span>
+                                <div class="price-note">原价 9.99 元，让利 9.23 元</div>
+                            </td>
+                            <td class="pie-cell">
+                                <div class="pie-card">
+                                    <div class="pie-head">原价构成饼图</div>
+                                    <div class="pie-body">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="126" height="126" viewBox="0 0 140 140">
+                                            <!-- 黄色扇区：让利 9.23 元，约 92.4% -->
+                                            <path d="M70,70 L93.89,23.79 A52,52 0 1,1 70,18 Z" fill="yellow" stroke="black" stroke-width="1.5"/>
+                                            <!-- 红色扇区：促销价 0.76 元，约 7.6% -->
+                                            <path d="M70,70 L70,18 A52,52 0 0,1 93.89,23.79 Z" fill="red" stroke="black" stroke-width="1.5"/>
+                                            <circle cx="70" cy="70" r="52" fill="none" stroke="black" stroke-width="1.5"/>
+                                            <text x="34" y="82" font-family="TestFont" font-size="15" font-weight="bold" fill="black">92.4%</text>
+                                            <text x="96" y="34" font-family="TestFont" font-size="12" font-weight="bold" fill="red">7.6%</text>
+                                        </svg>
+                                    </div>
+                                    <div class="pie-legend"><span class="legend-dot dot-red"></span>促销价 0.76 元</div>
+                                    <div class="pie-legend"><span class="legend-dot dot-yellow"></span>让利 9.23 元</div>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <table class="line-table">
+            <tr>
+                <td class="line-title-cell">
+                    <div class="line-title">价格走势</div>
+                    <div class="line-sub">原价 9.99 元 → 促销价 0.76 元</div>
+                </td>
+                <td class="line-chart-cell">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="540" height="74" viewBox="0 0 540 74">
+                        <path d="M44,20 H528" style="stroke: yellow; stroke-width: 1; fill: none;"/>
+                        <path d="M44,37 H528" style="stroke: yellow; stroke-width: 1; fill: none;"/>
+                        <path d="M44,54 H528" style="stroke: yellow; stroke-width: 1; fill: none;"/>
+                        <path d="M44,14 V54 H528" style="stroke: black; stroke-width: 2; fill: none;"/>
+                        <path d="M80,20 L286,20 L500,52" style="stroke: red; stroke-width: 3; fill: none;"/>
+                        <circle cx="80" cy="20" r="4.5" fill="red" stroke="black" stroke-width="1"/>
+                        <circle cx="286" cy="20" r="4.5" fill="red" stroke="black" stroke-width="1"/>
+                        <circle cx="500" cy="52" r="4.5" fill="red" stroke="black" stroke-width="1"/>
+                        <text x="22" y="24" font-family="TestFont" font-size="11" fill="black">10</text>
+                        <text x="28" y="58" font-family="TestFont" font-size="11" fill="black">0</text>
+                        <text x="64" y="14" font-family="TestFont" font-size="12" font-weight="bold" fill="red">9.99</text>
+                        <text x="478" y="46" font-family="TestFont" font-size="12" font-weight="bold" fill="red">0.76</text>
+                        <text x="66" y="71" font-family="TestFont" font-size="12" fill="black">原价</text>
+                        <text x="486" y="71" font-family="TestFont" font-size="12" font-weight="bold" fill="red">促销价</text>
+                    </svg>
+                </td>
+            </tr>
+        </table>
+
+        <div class="footer">胡萝卜　·　产地山东　·　欢迎选购</div>
+    </div>
+</body>
+</html>

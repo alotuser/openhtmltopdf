@@ -11,6 +11,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.StandardChartTheme;
+import org.jfree.chart.plot.CategoryPlot;
+import org.jfree.chart.plot.Plot;
+import org.jfree.chart.plot.XYPlot;
+import org.jfree.chart.title.TextTitle;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -154,9 +158,31 @@ public final class JFreeChartFontSupport {
 	 * @param outputDevice  输出设备，用于把 CSS 字体告知 PDF 等按族名解析字体的设备
 	 */
 	public static void applyFromStyle(JFreeChart chart, Element objectElement, RenderingContext ctx, OutputDevice outputDevice) {
+		applyFromStyle(chart, objectElement, ctx, outputDevice, JFreeChartTheme.create());
+	}
+
+	/**
+	 * 设置图表配色与字体：配色取传入的主题，字体仍按文档样式解析。
+	 *
+	 * <p>
+	 * 两种来源都取不到字体族时只套用配色，字体保持 JFreeChart 默认外观。
+	 * </p>
+	 *
+	 * @param chart         图表对象
+	 * @param objectElement {@code <object>} 元素
+	 * @param ctx           渲染上下文，用于读取 CSS 计算样式并向其字体缓存取字体实例
+	 * @param outputDevice  输出设备，用于把 CSS 字体告知 PDF 等按族名解析字体的设备
+	 * @param chartTheme    图表配色，{@code null} 时使用默认主题
+	 */
+	public static void applyFromStyle(JFreeChart chart, Element objectElement, RenderingContext ctx, OutputDevice outputDevice, JFreeChartTheme chartTheme) {
 		if (chart == null || objectElement == null) {
 			return;
 		}
+
+		// 配色先套上，后面取不到字体族提前返回时背景与网格线也已生效
+		applyColors(chart, chartTheme);
+		// 可见性与字体无关，同样放在提前返回之前
+		applyVisibility(chart, objectElement);
 
 		String family = trimToNull(objectElement.getAttribute("font-family"));
 		float size;
@@ -199,7 +225,155 @@ public final class JFreeChartFontSupport {
 		float axisSize = parseFloat(objectElement.getAttribute("axis-font-size"), size);
 		float tickSize = parseFloat(objectElement.getAttribute("tick-font-size"), size * 0.9f);
 
-		apply(chart, baseFont, titleSize, axisSize, tickSize);
+		apply(chart, baseFont, titleSize, axisSize, tickSize, chartTheme);
+	}
+
+	/**
+	 * 按属性隐藏标题、坐标轴标题与图例，只留坐标轴与刻度。
+	 *
+	 * <p>
+	 * {@code show-title} 是总开关：为 {@code false} 时顶部标题、左侧标题、底部标题与图例
+	 * 一起隐藏，此时不再看单项开关。总开关为真时，再看两个单项开关，各自独立生效：
+	 * {@code show-left-title} 管左侧纵轴标题，{@code show-bottom-title} 同时管底部横轴标题
+	 * 与底部图例。未写或取值无法识别时一律按显示处理。
+	 * </p>
+	 *
+	 * <p>
+	 * 旧写法仍可读：{@code show-axis-title} 同时管左侧与底部，{@code show-legend} 等同
+	 * {@code show-bottom-title}。新旧同时出现时以新写法为准。
+	 * </p>
+	 *
+	 * @param chart         图表对象
+	 * @param objectElement {@code <object>} 元素
+	 */
+	private static void applyVisibility(JFreeChart chart, Element objectElement) {
+
+		// 总开关关闭：标题、两侧轴标题与图例一起隐藏
+		if (!isShown(objectElement.getAttribute(JFreeChartAttrs.ATTR_SHOW_TITLE))) {
+			hideTitles(chart);
+			hideAxisTitle(chart.getPlot(), true);
+			hideAxisTitle(chart.getPlot(), false);
+			hideLegend(chart);
+			return;
+		}
+
+		if (!isShown(attribute(objectElement, JFreeChartAttrs.ATTR_SHOW_LEFT_TITLE,
+				JFreeChartAttrs.ATTR_SHOW_AXIS_TITLE))) {
+			hideAxisTitle(chart.getPlot(), true);
+		}
+
+		// 底部开关同时管底部标题与底部图例
+		if (!isShown(attribute(objectElement, JFreeChartAttrs.ATTR_SHOW_BOTTOM_TITLE,
+				JFreeChartAttrs.ATTR_SHOW_AXIS_TITLE, JFreeChartAttrs.ATTR_SHOW_LEGEND))) {
+			hideAxisTitle(chart.getPlot(), false);
+			hideLegend(chart);
+		}
+	}
+
+	/**
+	 * 取属性值，按顺序找第一个写了值的属性，前面的优先。
+	 *
+	 * @param element {@code <object>} 元素
+	 * @param names   属性名，新写法在前，旧写法在后
+	 * @return 属性值，全部未写时返回空串
+	 */
+	private static String attribute(Element element, String... names) {
+		for (String name : names) {
+			String value = element.getAttribute(name);
+			if (value != null && !value.isEmpty()) {
+				return value;
+			}
+		}
+		return "";
+	}
+
+	/**
+	 * 去掉图表标题与全部副标题。
+	 *
+	 * @param chart 图表对象
+	 */
+	private static void hideTitles(JFreeChart chart) {
+		chart.setTitle((TextTitle) null);
+		while (chart.getSubtitleCount() > 0) {
+			chart.removeSubtitle(chart.getSubtitle(0));
+		}
+	}
+
+	/**
+	 * 去掉图例，没有图例时不做改动。
+	 *
+	 * @param chart 图表对象
+	 */
+	private static void hideLegend(JFreeChart chart) {
+		if (chart.getLegend() != null) {
+			chart.removeLegend();
+		}
+	}
+
+	/**
+	 * 清空单个坐标轴的标题，坐标轴与刻度保持不变。
+	 *
+	 * @param plot 图表的绘图区
+	 * @param left {@code true} 清左侧纵轴标题，{@code false} 清底部横轴标题
+	 */
+	private static void hideAxisTitle(Plot plot, boolean left) {
+		if (plot instanceof CategoryPlot) {
+			CategoryPlot categoryPlot = (CategoryPlot) plot;
+			if (left) {
+				categoryPlot.getRangeAxis().setLabel(null);
+			} else {
+				categoryPlot.getDomainAxis().setLabel(null);
+			}
+		} else if (plot instanceof XYPlot) {
+			XYPlot xyPlot = (XYPlot) plot;
+			if (left) {
+				xyPlot.getRangeAxis().setLabel(null);
+			} else {
+				xyPlot.getDomainAxis().setLabel(null);
+			}
+		}
+	}
+
+	/**
+	 * 解析显示开关，未写或取值无法识别时按显示处理。
+	 *
+	 * @param value 属性值
+	 * @return {@code false} 表示隐藏
+	 */
+	private static boolean isShown(String value) {
+		String text = trimToNull(value);
+		if (text == null) {
+			return true;
+		}
+		return !("false".equalsIgnoreCase(text) || "0".equals(text) || "no".equalsIgnoreCase(text)
+				|| "off".equalsIgnoreCase(text));
+	}
+
+	/**
+	 * 只套用主题配色，不接管字体。
+	 *
+	 * <p>
+	 * 取不到字体族时调用，保证背景与网格线的颜色照常生效，字体仍由框架回退。
+	 * </p>
+	 *
+	 * @param chart 图表对象
+	 */
+	public static void applyColors(JFreeChart chart) {
+		applyColors(chart, JFreeChartTheme.create());
+	}
+
+	/**
+	 * 按给定主题套用配色，不接管字体。
+	 *
+	 * <p>
+	 * 取不到字体族时调用，保证背景与网格线的颜色照常生效，字体仍由框架回退。
+	 * </p>
+	 *
+	 * @param chart      图表对象
+	 * @param chartTheme 图表配色，{@code null} 时使用默认主题
+	 */
+	public static void applyColors(JFreeChart chart, JFreeChartTheme chartTheme) {
+		apply(chart, null, 0f, 0f, 0f, chartTheme);
 	}
 
  
@@ -466,16 +640,50 @@ public final class JFreeChartFontSupport {
 	 * @param tickSize  刻度文字字号（像素）
 	 */
 	public static void apply(JFreeChart chart, Font baseFont, float titleSize, float axisSize, float tickSize) {
-		if (chart == null || baseFont == null) {
+		apply(chart, baseFont, titleSize, axisSize, tickSize, JFreeChartTheme.create());
+	}
+
+	/**
+	 * 按主题配色与给定字体设置图表，主题的四个字号槽位一次性套到全图。
+	 *
+	 * <p>
+	 * 配色取 {@link JFreeChartTheme}，未传时不改任何颜色、保持官方标准主题；字体实例来自
+	 * openhtmltopdf 的字体缓存（由基础字体派生字号，不重复创建字体族），且主题只作用于传入的
+	 * 图表实例，不使用 {@code ChartFactory.setChartTheme(...)} 这类全局状态。
+	 * </p>
+	 *
+	 * <p>
+	 * 槽位映射：标题 → {@code extraLargeFont}；副标题 → {@code largeFont}；
+	 * 坐标轴标题、图例、饼图扇区标签 → {@code regularFont}；坐标轴刻度 → {@code smallFont}。
+	 * </p>
+	 *
+	 * @param chart      图表对象
+	 * @param baseFont   基础字体，取自渲染上下文的字体缓存或进程级缓存，可以为 {@code null}
+	 * @param titleSize  标题字号（像素）
+	 * @param axisSize   坐标轴标题字号（像素），同时用于图例与饼图扇区标签
+	 * @param tickSize   刻度文字字号（像素）
+	 * @param chartTheme 图表配色，{@code null} 时使用默认主题
+	 */
+	public static void apply(JFreeChart chart, Font baseFont, float titleSize, float axisSize, float tickSize,
+			JFreeChartTheme chartTheme) {
+		if (chart == null) {
 			return;
 		}
 
 		StandardChartTheme theme = new StandardChartTheme("中文主题");
-		theme.setExtraLargeFont(derive(baseFont, titleSize, true));
-		theme.setLargeFont(derive(baseFont, titleSize * 0.75f, true));
-		theme.setRegularFont(derive(baseFont, axisSize, false));
-		theme.setSmallFont(derive(baseFont, tickSize, false));
+		// 未传主题时不下发任何颜色，图表外观保持官方标准主题
+		JFreeChartTheme colors = chartTheme == null ? JFreeChartTheme.create() : chartTheme;
+		colors.apply(theme);
+
+		if (baseFont != null) {
+			theme.setExtraLargeFont(derive(baseFont, titleSize, true));
+			theme.setLargeFont(derive(baseFont, titleSize * 0.75f, true));
+			theme.setRegularFont(derive(baseFont, axisSize, false));
+			theme.setSmallFont(derive(baseFont, tickSize, false));
+		}
 		theme.apply(chart);
+		// 饼图标签背景、边框与阴影属于绘图区属性，标准主题不接管
+		colors.applyPlotColors(chart.getPlot());
 	}
 
 	/**

@@ -1,0 +1,61 @@
+<html>
+
+<head>
+	<style>
+		@page {
+			margin: 0;
+		}
+
+		body {
+			margin: 0;
+			padding: 40px 0 0 0;
+			font-family: 'kkyq';
+			background-color: white;
+		}
+
+		object {
+			margin-top: 16px;
+			border: 1px solid #999;
+			display: block;
+		}
+	</style>
+</head>
+
+<body>
+
+	<!-- 不写开关：顶部标题、左侧标题、底部标题、底部图例全部显示 -->
+	<object type="jfreechart/bar" style="width:480px;height:260px;" title="全部显示" categories-label="月份"
+		series-label="销量" y-label="件">
+		<data series="销量" category="1月" value="120" fill="#2980b9" />
+		<data series="销量" category="2月" value="180" fill="#2980b9" />
+		<data series="销量" category="3月" value="150" fill="#2980b9" />
+		<data series="成本" category="1月" value="80" fill="#8e44ad" />
+		<data series="成本" category="2月" value="90" fill="#8e44ad" />
+		<data series="成本" category="3月" value="70" fill="#8e44ad" />
+	</object>
+
+	<!-- 总开关 show-title="false"：顶部标题、两侧轴标题与图例一起隐藏，只剩坐标轴与刻度 -->
+	<object type="jfreechart/bar" style="width:480px;height:300px;" title="总开关全关" categories-label="月份"
+		series-label="销量" y-label="件" show-title="false">
+		<data series="销量" category="1月" value="120" fill="#2980b9" />
+		<data series="销量" category="2月" value="180" fill="#2980b9" />
+		<data series="销量" category="3月" value="150" fill="#2980b9" />
+		<data series="成本" category="1月" value="80" fill="#8e44ad" />
+		<data series="成本" category="2月" value="90" fill="#8e44ad" />
+		<data series="成本" category="3月" value="70" fill="#8e44ad" />
+	</object>
+
+	<!-- 单项开关：只关底部标题与图例，顶部标题与左侧标题保留 -->
+	<object type="jfreechart/bar" style="width:480px;height:260px;" title="只关底部标题" categories-label="月份"
+		series-label="销量" y-label="件" show-bottom-title="false">
+		<data series="销量" category="1月" value="120" fill="#2980b9" />
+		<data series="销量" category="2月" value="180" fill="#2980b9" />
+		<data series="销量" category="3月" value="150" fill="#2980b9" />
+		<data series="成本" category="1月" value="80" fill="#8e44ad" />
+		<data series="成本" category="2月" value="90" fill="#8e44ad" />
+		<data series="成本" category="3月" value="70" fill="#8e44ad" />
+	</object>
+
+</body>
+
+</html>

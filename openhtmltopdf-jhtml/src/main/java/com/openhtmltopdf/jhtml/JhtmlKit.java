@@ -34,6 +34,7 @@ import com.openhtmltopdf.jhtml.config.BuilderConfig.BaseBuilderConfig;
 import com.openhtmltopdf.jhtml.config.BuilderConfig.PdfBuilderConfig;
 import com.openhtmltopdf.jhtml.processor.JhtmlJsoupProcessor;
 import com.openhtmltopdf.jhtml.processor.JhtmlProcessor;
+import com.openhtmltopdf.jhtml.support.JFreeChartTheme;
 import com.openhtmltopdf.latexsupport.LaTeXDOMMutator;
 import com.openhtmltopdf.mathmlsupport.MathMLDrawer;
 import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder;
@@ -161,6 +162,12 @@ public class JhtmlKit {
 	/** Whether OpenHTMLToPDF internal logging is enabled for the next render call. */
 	private volatile Boolean loggingEnabled = false;
 
+	/**
+	 * Chart colours handed to the JFreeChart drawers registered automatically or by the PDF
+	 * configuration; {@code null} keeps the official default colours.
+	 */
+	private JFreeChartTheme chartTheme;
+
 	/** Renderer produced by the most recent render call; {@code null} before the first render. */
 	private JhtmlRenderer jhtmlRenderer;
 
@@ -270,13 +277,9 @@ public class JhtmlKit {
 			logStringBuilder = AsLogBuilder.newStringBuilder();
 		}
 		
-		if(null!=jhtmlProcessor) {
-			html= jhtmlProcessor.asHtml(html);
-		}
-		
 		JhtmlRendererBuilder builder = new JhtmlRendererBuilder();
 
-		builder.withHtmlContent(html, baseDocumentUri);
+		applyContent(builder, html);
 
 		JhtmlPageProcessor jhtmlPageProcessor = new JhtmlPageProcessor(imageType, scale);
 		if(pageHeight!=null&& pageWidth!=null) {
@@ -325,7 +328,7 @@ public class JhtmlKit {
 		}
 		JhtmlRendererBuilder builder = new JhtmlRendererBuilder();
 
-		builder.withHtmlContent(html, baseDocumentUri);
+		html = applyContent(builder, html);
 
 		JhtmlPageProcessor jhtmlPageProcessor = new JhtmlPageProcessor(imageType, scale);
 
@@ -343,6 +346,35 @@ public class JhtmlKit {
 		// Return one image per rendered page.
 		return jhtmlPageProcessor.getPageImages();
 
+	}
+
+	/**
+	 * Hands the HTML to the builder, through the {@link JhtmlProcessor} when one is set.
+	 *
+	 * <p>The processor may return a W3C document, which is passed to
+	 * {@link BaseRendererBuilder#withW3cDocument} so the markup is not serialised to HTML and parsed
+	 * again; an empty element such as {@code <data ... />} therefore reaches the renderer as an
+	 * empty element. A processor that returns {@code null} falls back to
+	 * {@link JhtmlProcessor#asHtml(String)}.</p>
+	 *
+	 * @param builder builder receiving the content
+	 * @param html    HTML document to render
+	 * @return the HTML the builder actually renders, which is the given HTML when the processor
+	 *         supplied a document
+	 */
+	private String applyContent(BaseRendererBuilder<?, ?> builder, String html) {
+
+		if (null != jhtmlProcessor) {
+			org.w3c.dom.Document document = jhtmlProcessor.asDoc(html);
+			if (null != document) {
+				builder.withW3cDocument(document, baseDocumentUri);
+				return html;
+			}
+			html = jhtmlProcessor.asHtml(html);
+		}
+
+		builder.withHtmlContent(html, baseDocumentUri);
+		return html;
 	}
 
 	/**
@@ -375,7 +407,7 @@ public class JhtmlKit {
 			builder.useMathMLDrawer(new MathMLDrawer());
 		}
 		if (needsChart(document)) {
-			builder.useObjectDrawerFactory(BuilderConfig.buildObjectJFreeChartDrawerFactory());
+			builder.useObjectDrawerFactory(BuilderConfig.buildObjectJFreeChartDrawerFactory(chartTheme));
 		}
 	}
 
@@ -489,7 +521,7 @@ public class JhtmlKit {
 	public void toPdf(String html, OutputStream outputStream, PdfBuilderConfig... config) throws IOException {
 
 		toPdf((builder) -> {
-			builder.withHtmlContent(html, baseDocumentUri);
+			applyContent(builder, html);
 			// builder.useDefaultPageSize(pageWidth, pageHeight, units);
 			builder.toStream(outputStream);
 		}, (builder) -> {
@@ -520,6 +552,10 @@ public class JhtmlKit {
 
 		// configure pdf capabilities
 		BuilderConfig.WITH_PDF.configure(builder);
+		// re-register the chart drawers with this kit's colours; caller configurations below still win
+		if (chartTheme != null) {
+			builder.useObjectDrawerFactory(BuilderConfig.buildAllObjectDrawerFactory(chartTheme));
+		}
 		// register fonts if provided
 		WITH_FONTS.configure(builder);
 		// apply external configurations
@@ -783,6 +819,31 @@ public class JhtmlKit {
 	 */
 	public JhtmlKit autoDrawer(boolean autoDrawer) {
 		this.autoDrawer = autoDrawer;
+		return this;
+	}
+
+	/**
+	 * Returns the chart colours used by the JFreeChart drawers.
+	 *
+	 * @return the configured theme, or {@code null} when the default theme is used
+	 */
+	public JFreeChartTheme chartTheme() {
+		return chartTheme;
+	}
+
+	/**
+	 * Sets the colours used by the JFreeChart drawers: backgrounds, text, grid lines, legend, series
+	 * palette and pie labels. Fonts are still resolved from the document styles.
+	 *
+	 * <p>The theme is applied to the drawers registered by {@link #autoDrawer(boolean)} and to the
+	 * PDF render path. A configuration registered through {@link #configures(BaseBuilderConfig...)}
+	 * or passed to a render call is applied later, so it still overrides this theme.</p>
+	 *
+	 * @param chartTheme colours to use, {@code null} to restore the official default colours
+	 * @return this kit, so configuration calls can be chained
+	 */
+	public JhtmlKit chartTheme(JFreeChartTheme chartTheme) {
+		this.chartTheme = chartTheme;
 		return this;
 	}
 

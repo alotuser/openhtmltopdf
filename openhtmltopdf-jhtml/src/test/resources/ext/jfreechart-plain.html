@@ -1,0 +1,68 @@
+<html>
+
+<head>
+	<style>
+		@page {
+			margin: 0;size: 800px 480px;
+		}
+
+		body {
+			margin: 0;
+			padding: 40px 0 0 0;
+			font-family: 'kkyq';
+			background-color: white;
+		}
+
+		object {
+			margin-top: 6px;
+			border: 1px solid #999;
+			display: block;
+		}
+	</style>
+</head>
+
+<body>
+
+	<!-- 对照：标题、坐标轴标题、图例全部保留 -->
+	<object type="jfreechart/bar" style="width:520px;height:260px;" title="全部显示" categories-label="分类"
+		series-label="系列">
+		<data series="销量" category="一月" value="120" fill="#2980b9" />
+		<data series="销量" category="二月" value="200" fill="#2980b9" />
+		<data series="销量" category="三月" value="150" fill="#2980b9" />
+		<data series="成本" category="一月" value="80" fill="#8e44ad" />
+		<data series="成本" category="二月" value="90" fill="#8e44ad" />
+		<data series="成本" category="三月" value="70" fill="#8e44ad" />
+	</object>
+
+	<!-- 单项开关：只关左侧标题，顶部标题、底部标题与图例保留 -->
+	<object type="jfreechart/bar" style="width:520px;height:222px;" title="隐藏左侧标题" categories-label="分类"
+		series-label="系列" show-left-title="false">
+		<data series="销量" category="一月" value="120" fill="#2980b9" />
+		<data series="销量" category="二月" value="200" fill="#2980b9" />
+		<data series="销量" category="三月" value="150" fill="#2980b9" />
+		<data series="成本" category="一月" value="80" fill="#8e44ad" />
+		<data series="成本" category="二月" value="90" fill="#8e44ad" />
+		<data series="成本" category="三月" value="70" fill="#8e44ad" />
+	</object>
+
+	<!-- 总开关：show-title="false" 一次关掉标题、两侧轴标题与图例 -->
+	<object type="jfreechart/line" style="width:520px;height:222px;" title="只保留坐标轴" categories-label="月份"
+		series-label="销量" show-title="false">
+		<data series="2025" category="1月" value="120" fill="#e74c3c" />
+		<data series="2025" category="2月" value="180" />
+		<data series="2025" category="3月" value="150" />
+		<data series="2026" category="1月" value="200" fill="#16a085" />
+		<data series="2026" category="2月" value="240" />
+		<data series="2026" category="3月" value="310" />
+	</object>
+
+	<!-- 饼图没有坐标轴，关掉标题与图例后只剩扇区与引出标签 -->
+	<object type="jfreechart/pie" style="width:400px;height:260px;" title="饼图关闭标题与图例" show-title="false">
+		<data name="促销价" value="0.76" fill="#27ae60" />
+		<data name="让利" value="9.23" fill="#e74c3c" />
+		<data name="成本" value="12.4" fill="#f39c12" />
+	</object>
+
+</body>
+
+</html>

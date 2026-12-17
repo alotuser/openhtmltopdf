@@ -1,0 +1,371 @@
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<title>胡萝卜促销价签</title>
+<style>
+    @page { size: 800px 480px; margin: 0; }
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'TestFont';
+        background-color: white;
+    }
+    .tag {
+        position: relative;
+        width: 792px;
+        height: 472px;
+        border: 4px solid black;
+        background-color: white;
+        overflow: hidden;
+    }
+    .top-bar { height: 8px; background-color: yellow; }
+
+    .header { height: 58px; }
+    .name-mark {
+        display: inline-block;
+        width: 10px;
+        height: 40px;
+        background-color: red;
+        margin: 9px 0 0 34px;
+    }
+    .name {
+        display: inline-block;
+        height: 58px;
+        line-height: 58px;
+        margin-left: 16px;
+        font-size: 46px;
+        font-weight: bold;
+        color: black;
+        white-space: nowrap;
+        vertical-align: top;
+    }
+    .badge {
+        position: absolute;
+        top: 8px;
+        right: 0;
+        width: 124px;
+        height: 52px;
+        background-color: red;
+        color: white;
+        font-size: 34px;
+        font-weight: bold;
+        line-height: 52px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .main-table {
+        width: 792px;
+        height: 258px;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+    .col-left {
+        width: 344px;
+        vertical-align: top;
+        padding: 6px 0 0 34px;
+    }
+    .col-right {
+        width: 448px;
+        vertical-align: top;
+        border-left: 2px solid red;
+        padding-top: 4px;
+    }
+
+    .origin-line { height: 40px; line-height: 40px; white-space: nowrap; }
+    .origin-label {
+        display: inline-block;
+        height: 40px;
+        line-height: 40px;
+        padding: 0 15px;
+        background-color: yellow;
+        color: black;
+        font-size: 24px;
+        font-weight: bold;
+    }
+    .origin-value {
+        display: inline-block;
+        height: 40px;
+        line-height: 40px;
+        padding: 0 19px;
+        margin-left: 8px;
+        background-color: black;
+        color: white;
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    .old-line { margin-top: 8px; white-space: nowrap; }
+    .old-tag {
+        display: inline-block;
+        height: 32px;
+        line-height: 32px;
+        padding: 0 12px;
+        border: 2px solid black;
+        color: black;
+        font-size: 21px;
+        font-weight: bold;
+    }
+    .old-price {
+        display: inline-block;
+        margin-left: 12px;
+        font-size: 29px;
+        font-weight: bold;
+        color: black;
+        line-height: 32px;
+        text-decoration: line-through;
+    }
+
+    .math-box {
+        width: 286px;
+        margin-top: 8px;
+        border: 2px solid black;
+        background-color: white;
+        padding: 5px 10px 7px 10px;
+    }
+    .math-title {
+        font-size: 17px;
+        font-weight: bold;
+        color: black;
+        line-height: 21px;
+        white-space: nowrap;
+    }
+    .math-box math {
+        display: block;
+        font-family: 'TestFont';
+        font-size: 17px;
+        margin-top: 4px;
+    }
+
+    .promo-tag-line { height: 32px; line-height: 32px; text-align: center; }
+    .promo-tag {
+        display: inline-block;
+        height: 30px;
+        line-height: 30px;
+        padding: 0 22px;
+        background-color: red;
+        color: white;
+        font-size: 23px;
+        font-weight: bold;
+        white-space: nowrap;
+    }
+    .right-table {
+        width: 448px;
+        height: 214px;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+    .price-cell {
+        width: 238px;
+        text-align: center;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+    .price-num {
+        font-size: 96px;
+        font-weight: bold;
+        color: red;
+        line-height: 108px;
+    }
+    .price-unit {
+        font-size: 33px;
+        font-weight: bold;
+        color: red;
+        margin-left: 4px;
+    }
+    .price-note {
+        margin-top: 4px;
+        font-size: 17px;
+        font-weight: bold;
+        color: black;
+        line-height: 24px;
+        white-space: nowrap;
+    }
+    .pie-cell {
+        width: 210px;
+        vertical-align: middle;
+        text-align: center;
+    }
+    .pie-frame {
+        width: 198px;
+        margin: 0 auto;
+        border: 2px solid black;
+        background-color: white;
+    }
+    .pie-head {
+        height: 28px;
+        line-height: 28px;
+        background-color: yellow;
+        color: black;
+        font-size: 17px;
+        font-weight: bold;
+        text-align: center;
+        white-space: nowrap;
+    }
+    object.pie-chart {
+        display: block;
+        width: 192px;
+        height: 160px;
+        margin: 0 auto;
+        border: 0;
+    }
+
+    .trend-table {
+        width: 792px;
+        height: 96px;
+        border-collapse: collapse;
+        table-layout: fixed;
+        border-top: 2px solid black;
+    }
+    .trend-title-cell {
+        width: 184px;
+        vertical-align: middle;
+        padding-left: 34px;
+    }
+    .trend-title {
+        font-size: 21px;
+        font-weight: bold;
+        color: black;
+        line-height: 28px;
+        white-space: nowrap;
+    }
+    .trend-sub {
+        font-size: 15px;
+        color: black;
+        line-height: 22px;
+        white-space: nowrap;
+    }
+    .trend-chart-cell {
+        width: 608px;
+        vertical-align: middle;
+        text-align: center;
+    }
+    object.trend-chart {
+        display: block;
+        width: 580px;
+        height: 88px;
+        margin: 0 auto;
+        border: 0;
+    }
+
+    .footer {
+        height: 52px;
+        line-height: 52px;
+        background-color: yellow;
+        color: black;
+        font-size: 24px;
+        font-weight: bold;
+        text-align: center;
+        white-space: nowrap;
+    }
+</style>
+</head>
+<body>
+<div class="tag">
+    <div class="top-bar"></div>
+
+    <div class="header">
+        <span class="name-mark"></span><span class="name">胡萝卜</span>
+    </div>
+    <div class="badge">促销</div>
+
+    <table class="main-table">
+        <tr>
+            <td class="col-left">
+                <div class="origin-line">
+                    <span class="origin-label">产地</span><span class="origin-value">山东</span>
+                </div>
+                <div class="old-line">
+                    <span class="old-tag">原价</span><span class="old-price">9.99 元</span>
+                </div>
+
+                <div class="math-box">
+                    <div class="math-title">优惠比例与到手价计算</div>
+                    <math xmlns="http://www.w3.org/1998/Math/MathML" mathbackground="#fff">
+                        <mrow>
+                            <mi>d</mi>
+                            <mo>=</mo>
+                            <mfrac>
+                                <mrow>
+                                    <msub><mi>P</mi><mn>0</mn></msub>
+                                    <mo>−</mo>
+                                    <msub><mi>P</mi><mn>1</mn></msub>
+                                </mrow>
+                                <msub><mi>P</mi><mn>0</mn></msub>
+                            </mfrac>
+                            <mo>×</mo>
+                            <mn>100%</mn>
+                            <mo>≈</mo>
+                            <mn>92.39%</mn>
+                        </mrow>
+                    </math>
+                    <math xmlns="http://www.w3.org/1998/Math/MathML" mathbackground="#fff">
+                        <mrow>
+                            <msub><mi>P</mi><mn>1</mn></msub>
+                            <mo>=</mo>
+                            <msub><mi>P</mi><mn>0</mn></msub>
+                            <mo>×</mo>
+                            <mfenced open="(" close=")">
+                                <mrow>
+                                    <mn>1</mn>
+                                    <mo>−</mo>
+                                    <mi>d</mi>
+                                </mrow>
+                            </mfenced>
+                            <mo>≈</mo>
+                            <mn>0.76</mn>
+                            <mtext>元</mtext>
+                        </mrow>
+                    </math>
+                </div>
+            </td>
+
+            <td class="col-right">
+                <div class="promo-tag-line"><span class="promo-tag">促销价</span></div>
+                <table class="right-table">
+                    <tr>
+                        <td class="price-cell">
+                            <span class="price-num">0.76</span><span class="price-unit">元</span>
+                            <div class="price-note">原价 9.99 元<br/>让利 9.23 元</div>
+                        </td>
+                        <td class="pie-cell">
+                            <div class="pie-frame">
+                                <div class="pie-head">原价构成饼图</div>
+                                <object class="pie-chart" type="jfreechart/bar" title="原价构成饼图" show-title="false" >
+                                   
+									
+									<data series="销量" category="促销价" value="0.76"   />
+									<data series="销量" category="让利" value="9.23"   />
+									
+									
+                                    
+                                </object>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table class="trend-table">
+        <tr>
+            <td class="trend-title-cell">
+                <div class="trend-title">价格折线图</div>
+                <div class="trend-sub">原价 9.99 元<br/>促销价 0.76 元</div>
+            </td>
+            <td class="trend-chart-cell">
+                <object class="trend-chart" type="jfreechart/line"
+				     show-title="false"
+						>
+                    <data series="价格" category="原价" value="9.99"/>
+                    <data series="价格" category="促销价" value="0.76"/>
+                </object>
+            </td>
+        </tr>
+    </table>
+
+    <div class="footer">胡萝卜　·　产地山东　·　欢迎选购</div>
+</div>
+</body>
+</html>

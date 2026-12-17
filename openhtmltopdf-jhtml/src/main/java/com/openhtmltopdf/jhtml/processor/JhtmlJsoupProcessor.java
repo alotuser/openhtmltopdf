@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.text.html.HTML;
 
 import org.jsoup.Jsoup;
+import org.jsoup.helper.W3CDom;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Document.OutputSettings.Syntax;
 import org.jsoup.nodes.Element;
@@ -28,6 +29,9 @@ public class JhtmlJsoupProcessor implements JhtmlProcessor {
 		Document doc = Jsoup.parse(html);
 		doc.outputSettings().syntax(Syntax.xml);
 		doc.outputSettings().prettyPrint(false);
+
+		
+		flattenObjectData(doc);
 
 		AtomicInteger counter = new AtomicInteger(1);
 
@@ -51,12 +55,66 @@ public class JhtmlJsoupProcessor implements JhtmlProcessor {
 		return doc;
 	}
 
+	/**
+	 * Moves the {@code <data>} elements of every {@code <object>} back to the object as direct
+	 * children.
+	 *
+	 * <p>The HTML parser of jsoup does not take {@code <data ... />} for a self closing tag, so a
+	 * chart object written in XML style ends up with each data element nested in the previous one,
+	 * and the generated XHTML carries a matching run of closing tags. Detaching them all and
+	 * appending them in document order restores the flat structure, and clearing each one drops the
+	 * indentation the parser left inside it, so an empty data element is written back as
+	 * {@code <data ... />}.</p>
+	 *
+	 * <p>Only the data elements are touched; other content of the object, such as fallback text,
+	 * stays where it is and therefore precedes the data elements.</p>
+	 *
+	 * @param doc document parsed from the HTML
+	 */
+	private static void flattenObjectData(Document doc) {
+		for (Element object : doc.getElementsByTag("object")) {
+			Elements dataElements = object.getElementsByTag("data");
+			if (dataElements.size() < 2) {
+				continue;
+			}
+			// an outer data element still holds the following ones, so detach before re-adding
+			for (Element data : dataElements) {
+				data.remove();
+			}
+			for (Element data : dataElements) {
+				data.empty();
+				object.appendChild(data);
+			}
+		}
+	}
+
 	@Override
 	public String asHtml(String html) {
 
 		_doc = processHtmlWithIds(html, BlockBox.JHTML_BOX_ID);
 
 		return _doc.html();
+	}
+
+	/**
+	 * Processes the HTML and hands the document over as W3C DOM, without serialising it to HTML
+	 * first.
+	 *
+	 * <p>The converter is namespace aware, so the elements end up in the XHTML namespace the
+	 * renderer matches on. Skipping the string round trip also keeps XML style markup intact: an
+	 * empty element is passed on as an empty element instead of being written out and parsed again.</p>
+	 *
+	 * @param html HTML document to render
+	 * @return the document to render
+	 */
+	@Override
+	public org.w3c.dom.Document asDoc(String html) {
+
+		_doc = processHtmlWithIds(html, BlockBox.JHTML_BOX_ID);
+
+		W3CDom w3cDom = new W3CDom();
+		w3cDom.namespaceAware(true);
+		return w3cDom.fromJsoup(_doc);
 	}
 
 	@Override
