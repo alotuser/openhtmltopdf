@@ -12,16 +12,22 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import javax.imageio.ImageIO;
 
 import org.apache.commons.io.IOUtils;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Attribute;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 
 import com.openhtmltopdf.extend.SVGDrawer;
 import com.openhtmltopdf.java2d.api.DefaultPageProcessor;
 import com.openhtmltopdf.jhtml.api.JhtmlPageProcessor;
 import com.openhtmltopdf.jhtml.api.JhtmlRenderer;
 import com.openhtmltopdf.jhtml.api.JhtmlRendererBuilder;
+import com.openhtmltopdf.jhtml.api.JpdfRendererBuilder;
 import com.openhtmltopdf.jhtml.builder.AsLogBuilder;
 import com.openhtmltopdf.jhtml.config.BuilderConfig;
 import com.openhtmltopdf.jhtml.config.BuilderConfig.BaseBuilderConfig;
@@ -30,6 +36,7 @@ import com.openhtmltopdf.jhtml.processor.JhtmlJsoupProcessor;
 import com.openhtmltopdf.jhtml.processor.JhtmlProcessor;
 import com.openhtmltopdf.latexsupport.LaTeXDOMMutator;
 import com.openhtmltopdf.mathmlsupport.MathMLDrawer;
+import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder;
 import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder.PageSizeUnits;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder.PdfAConformance;
@@ -125,6 +132,31 @@ public class JhtmlKit {
 
 	/** Base URI used to resolve relative resources such as images, style sheets and fonts. */
 	private String baseDocumentUri;
+
+	/**
+	 * Whether the SVG, MathML and JFreeChart drawers are registered automatically from the HTML
+	 * content.
+	 *
+	 * <p>{@code true} (default): the content is parsed with jsoup before rendering and the matching
+	 * drawer is registered when the structure needs it, so {@code BuilderConfig.WITH_SVG},
+	 * {@code WITH_MATHML} and {@code WITH_CHART} do not have to be added by hand:</p>
+	 *
+	 * <ul>
+	 * <li>{@code <svg>} element, or any attribute value referencing a {@code .svg} file → SVG drawer</li>
+	 * <li>{@code <math>} element, including prefixed forms such as {@code m:math} → MathML drawer</li>
+	 * <li>{@code <object type="jfreechart/pie">} and the other chart types → chart drawer</li>
+	 * </ul>
+	 *
+	 * <p>Detection works on the parsed document, so the same words inside comments, scripts or plain
+	 * text do not trigger a drawer.</p>
+	 *
+	 * <p>{@code false}: no detection, the caller decides which drawers are registered.</p>
+	 *
+	 * <p>Automatic registration happens before {@code configures(...)} and before the
+	 * configurations given to a render call, so caller supplied drawer configurations override
+	 * these defaults.</p>
+	 */
+	private boolean autoDrawer = true;
 
 	/** Whether OpenHTMLToPDF internal logging is enabled for the next render call. */
 	private volatile Boolean loggingEnabled = false;
@@ -254,7 +286,9 @@ public class JhtmlKit {
 		builder.usePixelDimensions(usePx);
 		//builder.useFastMode();
 		// register fonts if provided
-		WITH_FOOTS.configure(builder);
+		WITH_FONTS.configure(builder);
+		// register SVG / MathML drawers when the content needs them
+		applyAutoDrawers(builder, html);
 		// apply the configurations registered on this kit, then the ones given for this call
 		applyConfigures(builder, config);
 
@@ -298,7 +332,9 @@ public class JhtmlKit {
 		builder.useDefaultPageSize(pageWidth(), pageHeight(), units);
 		//builder.useFastMode();
 		// register fonts if provided
-		WITH_FOOTS.configure(builder);
+		WITH_FONTS.configure(builder);
+		// register SVG / MathML drawers when the content needs them
+		applyAutoDrawers(builder, html);
 		// apply the configurations registered on this kit, then the ones given for this call
 		applyConfigures(builder, config);
 		builder.toPageProcessor(jhtmlPageProcessor);
@@ -307,6 +343,95 @@ public class JhtmlKit {
 		// Return one image per rendered page.
 		return jhtmlPageProcessor.getPageImages();
 
+	}
+
+	/**
+	 * Registers the SVG, MathML and JFreeChart drawers the given HTML needs.
+	 *
+	 * <p>The content is parsed with jsoup first, so the same words inside comments, scripts or plain
+	 * text are not taken for real elements:</p>
+	 *
+	 * <ul>
+	 * <li>{@code <svg>} element, or any attribute value referencing a {@code .svg} file → SVG drawer</li>
+	 * <li>{@code <math>} element, including prefixed forms such as {@code m:math} → MathML drawer</li>
+	 * <li>{@code <object type="jfreechart/...">} element → chart drawer</li>
+	 * </ul>
+	 *
+	 * <p>Called before the caller supplied configurations, so their drawers override these
+	 * defaults.</p>
+	 *
+	 * @param builder builder receiving the drawers
+	 * @param html    HTML document to render, ignored when {@code null}
+	 */
+	private void applyAutoDrawers(BaseRendererBuilder<?, ?> builder, String html) {
+		if (!autoDrawer || null == html) {
+			return;
+		}
+		Document document = Jsoup.parse(html);
+		if (needsSvg(document)) {
+			builder.useSVGDrawer(new BatikSVGDrawer());
+		}
+		if (needsMathML(document)) {
+			builder.useMathMLDrawer(new MathMLDrawer());
+		}
+		if (needsChart(document)) {
+			builder.useObjectDrawerFactory(BuilderConfig.buildObjectJFreeChartDrawerFactory());
+		}
+	}
+
+	/**
+	 * Tells whether the document needs the SVG drawer.
+	 *
+	 * <p>An inline {@code <svg>} element matches directly; a {@code .svg} reference in any attribute
+	 * value matches too, which covers {@code <img src="a.svg">}, {@code <image xlink:href="a.svg">}
+	 * and {@code style="background-image: url(a.svg)"}.</p>
+	 *
+	 * @param document document parsed by jsoup
+	 * @return {@code true} when the SVG drawer is needed
+	 */
+	private static boolean needsSvg(Document document) {
+		if (!document.getElementsByTag("svg").isEmpty()) {
+			return true;
+		}
+		for (Element element : document.getAllElements()) {
+			for (Attribute attribute : element.attributes()) {
+				if (attribute.getValue().toLowerCase(Locale.ROOT).contains(".svg")) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Tells whether the document needs the MathML drawer.
+	 *
+	 * @param document document parsed by jsoup
+	 * @return {@code true} when a {@code <math>} or {@code <m:math>} element is present
+	 */
+	private static boolean needsMathML(Document document) {
+		for (Element element : document.getAllElements()) {
+			String tagName = element.tagName().toLowerCase(Locale.ROOT);
+			if ("math".equals(tagName) || tagName.endsWith(":math")) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Tells whether the document needs the JFreeChart drawer.
+	 *
+	 * @param document document parsed by jsoup
+	 * @return {@code true} when an {@code <object type="jfreechart/...">} element is present
+	 */
+	private static boolean needsChart(Document document) {
+		for (Element element : document.getElementsByTag("object")) {
+			if (element.attr("type").trim().toLowerCase(Locale.ROOT).startsWith("jfreechart/")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -391,12 +516,12 @@ public class JhtmlKit {
 
 		XRLog.setLoggingEnabled(loggingEnabled);
 
-		PdfRendererBuilder builder = new PdfRendererBuilder();
+		PdfRendererBuilder builder = JpdfRendererBuilder.create();
 
 		// configure pdf capabilities
 		BuilderConfig.WITH_PDF.configure(builder);
 		// register fonts if provided
-		WITH_FOOTS.configure(builder);
+		WITH_FONTS.configure(builder);
 		// apply external configurations
 		for (PdfBuilderConfig builderConfig : config) {
 			builderConfig.configure(builder);
@@ -476,9 +601,11 @@ public class JhtmlKit {
 	 * available as {@code font-family: AlibabaPuHuiTi;} in CSS. Does nothing when no font path is
 	 * configured or the path is not a directory.</p>
 	 */
-	public final BaseBuilderConfig WITH_FOOTS = (builder) -> {
+	public final BaseBuilderConfig WITH_FONTS = (builder) -> {
 		if (null != fontPath) {
 			File f = new File(fontPath);
+			
+			 
 			if (f.isDirectory()) {
 				File[] files = f.listFiles(new FilenameFilter() {
 					public boolean accept(File dir, String name) {
@@ -487,7 +614,8 @@ public class JhtmlKit {
 					}
 				});
 				for (int i = 0; i < files.length; i++) {
-					builder.useFont(files[i], FileNameUtil.mainName(files[i]));
+					String family = FileNameUtil.mainName(files[i]);
+					builder.useFont(files[i], family);
 				}
 			}
 		}
@@ -627,6 +755,34 @@ public class JhtmlKit {
 	 */
 	public JhtmlKit addFontDirectory(String fontPath) {
 		this.fontPath = fontPath;
+		return this;
+	}
+
+	/**
+	 * Returns whether the SVG, MathML and JFreeChart drawers are registered automatically from the
+	 * HTML content.
+	 *
+	 * @return {@code true} when automatic registration is enabled, which is the default
+	 */
+	public boolean autoDrawer() {
+		return autoDrawer;
+	}
+
+	/**
+	 * Enables or disables automatic registration of the SVG, MathML and JFreeChart drawers based on
+	 * the HTML content.
+	 *
+	 * <p>Enabled by default. When disabled the caller has to add
+	 * {@link BuilderConfig#WITH_SVG}, {@link BuilderConfig#WITH_MATHML},
+	 * {@link BuilderConfig#WITH_CHART} or {@link BuilderConfig#WITH_DRAWER} itself. The value is read
+	 * at render time, so a change only affects subsequent render calls.</p>
+	 *
+	 * @param autoDrawer {@code true} to detect and register the needed drawers, {@code false} to
+	 *                   leave every drawer to the caller
+	 * @return this kit, so configuration calls can be chained
+	 */
+	public JhtmlKit autoDrawer(boolean autoDrawer) {
+		this.autoDrawer = autoDrawer;
 		return this;
 	}
 
@@ -998,7 +1154,7 @@ public class JhtmlKit {
 	private void renderPDF(String html, PdfAConformance pdfaConformance, OutputStream outputStream) throws IOException {
 		try (SVGDrawer svg = new BatikSVGDrawer(); SVGDrawer mathMl = new MathMLDrawer()) {
 
-			PdfRendererBuilder builder = new PdfRendererBuilder();
+			PdfRendererBuilder builder = JpdfRendererBuilder.create();
 			builder.useSVGDrawer(svg);
 			builder.useMathMLDrawer(mathMl);
 			builder.addDOMMutator(LaTeXDOMMutator.INSTANCE);

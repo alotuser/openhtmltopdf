@@ -7,7 +7,7 @@
     body {
         margin: 0;
         padding: 0;
-        font-family: 'TestFont';
+        font-family: 'kkyq';
         background-color: white;
     }
     .tag {
@@ -41,7 +41,7 @@
         height: 76px;
         line-height: 76px;
         margin-left: 16px;
-        font-size: 52px;
+        font-size: 77px;
         font-weight: bold;
         color: black;
         white-space: nowrap;
@@ -152,7 +152,6 @@
     }
     .math-box math {
         display: block;
-        font-family: 'TestFont';
         font-size: 22px;
         margin-top: 4px;
     }
@@ -242,6 +241,10 @@
         text-align: center;
         white-space: nowrap;
     }
+	
+	svg text{
+		text-rendering: geometricPrecision;
+	}
 </style>
 </head>
 <body>
@@ -311,16 +314,16 @@
                             <circle cx="163" cy="10" r="4.5" fill="red" stroke="black" stroke-width="1"/>
                             <circle cx="266" cy="60" r="4.5" fill="red" stroke="black" stroke-width="1"/>
                             <!-- 刻度文字 -->
-                            <text x="22" y="14" font-family="TestFont" font-size="11" fill="black">10</text>
-                            <text x="26" y="41" font-family="TestFont" font-size="11" fill="black">5</text>
-                            <text x="26" y="68" font-family="TestFont" font-size="11" fill="black">0</text>
+                            <text x="22" y="14"  font-size="11" fill="black">10</text>
+                            <text x="26" y="41"  font-size="11" fill="black">5</text>
+                            <text x="26" y="68"  font-size="11" fill="black">0</text>
                             <!-- 数值标注 -->
-                            <text x="46" y="8" font-family="TestFont" font-size="12" font-weight="bold" fill="red">9.99</text>
-                            <text x="250" y="55" font-family="TestFont" font-size="12" font-weight="bold" fill="red">0.76</text>
+                            <text x="46" y="8"  font-size="12" font-weight="bold" fill="red">9.99</text>
+                            <text x="250" y="55"  font-size="12" font-weight="bold" fill="red">0.76</text>
                             <!-- 节点标签 -->
-                            <text x="48" y="82" font-family="TestFont" font-size="12" fill="black">日常</text>
-                            <text x="151" y="82" font-family="TestFont" font-size="12" fill="black">日常</text>
-                            <text x="254" y="82" font-family="TestFont" font-size="12" font-weight="bold" fill="red">今日</text>
+                            <text x="48" y="82"  font-size="12" fill="black">日常</text>
+                            <text x="151" y="82"  font-size="12" fill="black">日常</text>
+                            <text x="254" y="82"  font-size="12" font-weight="bold" fill="red">今日</text>
                         </svg>
                     </div>
                 </td>

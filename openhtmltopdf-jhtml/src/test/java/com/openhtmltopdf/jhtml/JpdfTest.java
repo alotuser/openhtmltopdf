@@ -25,7 +25,7 @@ public class JpdfTest {
 //		});
 //		
 		
-		htmlRender.toPdf(html, "D://"+resHtml+".pdf");
+		htmlRender.toPdf(html, TestOut.path(resHtml + ".pdf"));
 		
 		 
 

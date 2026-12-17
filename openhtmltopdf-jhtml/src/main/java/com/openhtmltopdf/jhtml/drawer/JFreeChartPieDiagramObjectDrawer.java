@@ -3,6 +3,8 @@ package com.openhtmltopdf.jhtml.drawer;
 import com.openhtmltopdf.extend.FSObjectDrawer;
 import com.openhtmltopdf.extend.OutputDevice;
 import com.openhtmltopdf.extend.OutputDeviceGraphicsDrawer;
+import com.openhtmltopdf.jhtml.support.JFreeChartAttrs;
+import com.openhtmltopdf.jhtml.support.JFreeChartColorSupport;
 import com.openhtmltopdf.jhtml.support.JFreeChartFontSupport;
 import com.openhtmltopdf.render.RenderingContext;
 import org.jfree.chart.ChartFactory;
@@ -23,6 +25,38 @@ import java.util.Map;
 
 import static com.openhtmltopdf.jhtml.drawer.JFreeChartBarDiagramObjectDrawer.buildShapeLinkMap;
 
+/**
+ * 饼图抽屉，注册类型 {@code jfreechart/pie}。
+ *
+ * <p>
+ * {@code <object>} 上的属性：
+ * </p>
+ * <ul>
+ * <li>{@code title}：图表标题。</li>
+ * </ul>
+ *
+ * <p>
+ * 每个 {@code <data>}（也兼容 {@code <td>}）子元素是一个扇区，属性含义：
+ * </p>
+ * <ul>
+ * <li>{@code name}：扇区名称，显示在扇区标签上；</li>
+ * <li>{@code value}：数值，必填；</li>
+ * <li>{@code fill}：扇区颜色，支持 {@code #RGB}、{@code #RRGGBB}、{@code rgb(r,g,b)}，
+ * 省略时使用默认调色板；</li>
+ * <li>{@code url}：该扇区的链接，可省略。</li>
+ * </ul>
+ *
+ * <p>
+ * 示例：
+ * </p>
+ * <pre>
+ * &lt;object type="jfreechart/pie" style="width:300px;height:260px;" title="销售占比"&gt;
+ *   &lt;data name="苹果" value="23.2" fill="#e74c3c" url="#apple"/&gt;
+ *   &lt;data name="梨" value="43.2" fill="#27ae60"/&gt;
+ *   &lt;data name="橙子" value="33.6"/&gt;
+ * &lt;/object&gt;
+ * </pre>
+ */
 public class JFreeChartPieDiagramObjectDrawer implements FSObjectDrawer {
 
 	@Override
@@ -30,25 +64,35 @@ public class JFreeChartPieDiagramObjectDrawer implements FSObjectDrawer {
 		DefaultPieDataset<String> dataset = new DefaultPieDataset<>();
 		NodeList childNodes = e.getChildNodes();
 		final Map<String, String> urls = new HashMap<>();
+		// 扇区颜色：每个 <data> 一个 fill，未指定的扇区保留默认调色板
+		final Map<String, Color> sectionColors = new HashMap<>();
 		for (int i = 0; i < childNodes.getLength(); i++) {
 			Node item = childNodes.item(i);
 			if (!(item instanceof Element))
 				continue;
 			Element childElement = (Element) item;
 			String tagName = ((Element) item).getTagName();
-			if (!tagName.equals("data") && !tagName.equals("td"))
+			if (!tagName.equals(JFreeChartAttrs.TAG_DATA) && !tagName.equals(JFreeChartAttrs.TAG_TD))
 				continue;
-			String name = childElement.getAttribute("name");
-			double value = Double.parseDouble(childElement.getAttribute("value"));
-			String url = childElement.getAttribute("url");
+			String name = childElement.getAttribute(JFreeChartAttrs.ATTR_NAME);
+			double value = Double.parseDouble(childElement.getAttribute(JFreeChartAttrs.ATTR_VALUE));
+			String url = childElement.getAttribute(JFreeChartAttrs.ATTR_URL);
 			dataset.setValue(name, value);
 			urls.put(name, url);
+			Color color = JFreeChartColorSupport.of(childElement);
+			if (color != null) {
+				sectionColors.put(name, color);
+			}
 		}
 
-		final JFreeChart chart1 = ChartFactory.createPieChart(e.getAttribute("title"), dataset, false, false, true);
+		final JFreeChart chart1 = ChartFactory.createPieChart(e.getAttribute(JFreeChartAttrs.ATTR_TITLE), dataset, false, false, true);
 		// 按 <object> 属性或 CSS 计算样式设置图表字体，取不到时保持默认外观
 		JFreeChartFontSupport.applyFromStyle(chart1, e, ctx, outputDevice);
-		((PiePlot<?>) chart1.getPlot()).setURLGenerator(new PieURLGenerator() {
+		PiePlot<?> plot = (PiePlot<?>) chart1.getPlot();
+		for (Map.Entry<String, Color> entry : sectionColors.entrySet()) {
+			plot.setSectionPaint(entry.getKey(), entry.getValue());
+		}
+		plot.setURLGenerator(new PieURLGenerator() {
 			@Override
 			@SuppressWarnings({"rawtypes"})
 			public String generateURL(PieDataset dataset, Comparable key, int pieIndex) {

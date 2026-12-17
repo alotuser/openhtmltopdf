@@ -95,6 +95,19 @@ public class BuilderConfig {
 
 	};
 
+	
+	/**
+	 * Configures the builder to use all drawer but not font.
+	 */
+	public static final BaseBuilderConfig WITH_DRAWER = (builder) -> {
+		
+		builder.useObjectDrawerFactory(buildObjectJFreeChartDrawerFactory());
+		builder.useSVGDrawer(new BatikSVGDrawer());
+		builder.useMathMLDrawer(new MathMLDrawer());
+		
+	};
+	
+	
 
 	public static final BaseBuilderConfig WITH_CHART = (builder) -> {
  
@@ -207,12 +220,23 @@ public class BuilderConfig {
 		}
 	}
 	/**
-	 * DefaultObjectDrawerFactory
-	 * @return DefaultObjectDrawerFactory
+	 * 构建默认对象抽屉工厂：标准抽屉 + 自定义二叉树抽屉 + jhtml 版图表抽屉。
+	 *
+	 * <p>
+	 * {@link StandardObjectDrawerFactory} 自带的是 {@code openhtmltopdf-objects} 模块里的旧版图表抽屉，
+	 * 只支持 {@code pie}、{@code bar} 两类且不认识 {@code fill} 颜色。这里用 jhtml 版抽屉覆盖同名类型，
+	 * 并补上 {@code line}、{@code point}，使 PDF 输出与 Java2D 输出共用同一套属性与配色规则。
+	 * </p>
+	 *
+	 * @return 默认对象抽屉工厂
 	 */
 	public static DefaultObjectDrawerFactory buildObjectDrawerFactory() {
 		DefaultObjectDrawerFactory objectDrawerFactory = new StandardObjectDrawerFactory();
 		objectDrawerFactory.registerDrawer("custom/binary-tree", new CustomObjectDrawerBinaryTree());
+		objectDrawerFactory.registerDrawer("jfreechart/pie", new JFreeChartPieDiagramObjectDrawer());
+		objectDrawerFactory.registerDrawer("jfreechart/bar", new JFreeChartBarDiagramObjectDrawer());
+		objectDrawerFactory.registerDrawer("jfreechart/line", new JFreeChartLineDiagramObjectDrawer());
+		objectDrawerFactory.registerDrawer("jfreechart/point", new JFreeChartPointDiagramObjectDrawer());
 		return objectDrawerFactory;
 	}
 

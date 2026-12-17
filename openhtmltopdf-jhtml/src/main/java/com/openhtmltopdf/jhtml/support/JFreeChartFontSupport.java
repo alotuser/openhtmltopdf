@@ -1,6 +1,10 @@
 package com.openhtmltopdf.jhtml.support;
 
 import java.awt.Font;
+import java.awt.FontFormatException;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,6 +21,9 @@ import com.openhtmltopdf.css.value.FontSpecification;
 import com.openhtmltopdf.extend.OutputDevice;
 import com.openhtmltopdf.java2d.Java2DFont;
 import com.openhtmltopdf.java2d.font.AWTFSFont;
+import com.openhtmltopdf.outputdevice.helper.FontCache;
+import com.openhtmltopdf.pdfboxout.PdfBoxFSFont;
+import com.openhtmltopdf.pdfboxout.PdfBoxFontResolver.FontDescription;
 import com.openhtmltopdf.render.FSFont;
 import com.openhtmltopdf.render.RenderingContext;
 
@@ -61,17 +68,77 @@ public final class JFreeChartFontSupport {
 	private static final float DEFAULT_FONT_SIZE = 12f;
 
 	/**
-	 * 进程级基础字体缓存。
+	 * 已登记的字体来源，键为字体族名称。
 	 *
 	 * <p>
-	 * 仅在渲染上下文无法提供 AWT 字体实例时使用。缓存键为「字体族 + 字形」，
-	 * 值为字号 1 的基础字体，实际绘制字号通过 {@link Font#deriveFont(float)} 派生，
-	 * 避免每张图表、每个字号重复创建字体对象。
+	 * PDF 输出下渲染上下文不携带 AWT 字体实例，若只按族名构造 {@link Font}，所给族名并非操作系统已装字体时，
+	 * {@link Font#getFamily()} 会退化为 {@code Dialog}，此时任何依赖 AWT 字形绘制的文本（例如 JFreeChart
+	 * 旋转的坐标轴标题，其内部用 {@code TextLayout#draw} 绘制文字轮廓）都会变成系统默认字体的字形。
+	 * 登记字体来源后即可用真实字形创建字体，保证这类文本与文档字体一致。
 	 * </p>
 	 */
-	private static final Map<String, Font> BASE_FONT_CACHE = new ConcurrentHashMap<>();
+	private static final Map<String, JhtmlFontSource> FONT_SOURCES = new ConcurrentHashMap<>();
 
 	private JFreeChartFontSupport() {
+	}
+
+	/**
+	 * 登记字体族名称与字体来源的对应关系，供 PDF 输出构造图表字体时使用。
+	 *
+	 * <p>
+	 * 字体族名称应与 CSS 中 {@code font-family} 的取值一致（通常为字体文件名去除扩展名）。
+	 * 同一族名重复登记时以首次登记为准；来源为空时不做登记。
+	 * </p>
+	 *
+	 * @param family 字体族名称
+	 * @param source 字体来源，可以是文件、内存字节或流供应器
+	 */
+	public static void registerFont(String family, JhtmlFontSource source) {
+		if (family == null || family.trim().isEmpty() || source == null) {
+			return;
+		}
+		FONT_SOURCES.putIfAbsent(family.trim(), source);
+	}
+
+	/**
+	 * 登记字体族名称与字体文件的对应关系，供 PDF 输出构造图表字体时使用。
+	 *
+	 * <p>
+	 * 字体族名称应与 CSS 中 {@code font-family} 的取值一致（通常为字体文件名去除扩展名）。
+	 * 同一族名重复登记时以首次登记为准；文件不存在或不可读时不做登记。
+	 * </p>
+	 *
+	 * @param family   字体族名称
+	 * @param fontFile 字体文件，支持 {@code .ttf} 与 {@code .otf}
+	 */
+	public static void registerFontFile(String family, File fontFile) {
+		registerFont(family, JhtmlFontSource.of(fontFile));
+	}
+
+	/**
+	 * 读取字体文件的真实族名，即字体内部声明的族名，与 CSS 别名（文件名）不同。
+	 *
+	 * <p>
+	 * PDF 输出按字体族查找字体，登记字体文件时若只登记文件名别名，用真实字体文件构造的 AWT 字体
+	 * 仍会因族名对不上而落回默认字体，因此需要同时登记真实族名。
+	 * </p>
+	 *
+	 * <p>
+	 * 字体实例取自官方 {@link FontCache}，同一文件只解析一次。
+	 * </p>
+	 *
+	 * @param fontFile 字体文件
+	 * @return 真实族名；文件不可读或格式不支持时返回 {@code null}
+	 */
+	public static String realFamilyName(File fontFile) {
+		if (fontFile == null || !fontFile.isFile()) {
+			return null;
+		}
+		try {
+			return FontCache.getTrueTypeFont(fontFile).getFamily();
+		} catch (IOException | FontFormatException ex) {
+			return null;
+		}
 	}
 
 	/**
@@ -103,7 +170,6 @@ public final class JFreeChartFontSupport {
 			bold = isBold(objectElement.getAttribute("font-weight"));
 			italic = "italic".equalsIgnoreCase(objectElement.getAttribute("font-style"));
 			baseFont = resolveAwtFont(ctx, family, size, bold, italic);
-			useGraphicsFont(outputDevice, family, size, bold, italic);
 		} else {
 			FontSpecification spec = resolveFontSpecification(objectElement, ctx);
 			if (spec == null || spec.families == null || spec.families.length == 0) {
@@ -119,12 +185,14 @@ public final class JFreeChartFontSupport {
 			bold = isBoldWeight(spec.fontWeight);
 			italic = spec.fontStyle == IdentValue.ITALIC;
 			baseFont = resolveAwtFont(ctx, spec);
-			useGraphicsFont(outputDevice, spec);
 		}
 
 		if (baseFont == null) {
-			// PDF 链路不提供 AWT 字体实例，退化为进程级缓存
+			// 上下文与字体文件都提供不了字形时不接管，交由框架自行回退
 			baseFont = baseFont(family, bold, italic);
+		}
+		if (baseFont == null) {
+			return;
 		}
 
 		float titleSize = parseFloat(objectElement.getAttribute("title-font-size"), size * 1.5f);
@@ -134,45 +202,9 @@ public final class JFreeChartFontSupport {
 		apply(chart, baseFont, titleSize, axisSize, tickSize);
 	}
 
-	/**
-	 * 把图表使用的 CSS 字体告知输出设备。
-	 *
-	 * <p>
-	 * PDF 等按字体族重新解析字体的设备由此拿到 CSS 族名，不必从 AWT 字体反查；
-	 * Java2D 等直接用 AWT 字体绘制的设备忽略该调用。
-	 * </p>
-	 *
-	 * @param outputDevice 输出设备，可以为 {@code null}
-	 * @param spec         字体描述，可以为 {@code null}
-	 */
-	private static void useGraphicsFont(OutputDevice outputDevice, FontSpecification spec) {
-		if (outputDevice == null || spec == null) {
-			return;
-		}
-		outputDevice.useGraphicsFont(spec);
-	}
+ 
 
-	/**
-	 * 按字体族、字号与字形构造字体描述，并告知输出设备。
-	 *
-	 * @param outputDevice 输出设备，可以为 {@code null}
-	 * @param family       字体族名称
-	 * @param size         字号（像素）
-	 * @param bold         是否粗体
-	 * @param italic       是否斜体
-	 */
-	private static void useGraphicsFont(OutputDevice outputDevice, String family, float size, boolean bold, boolean italic) {
-		if (outputDevice == null) {
-			return;
-		}
-
-		FontSpecification spec = new FontSpecification();
-		spec.families = new String[] { family };
-		spec.fontWeight = bold ? IdentValue.FONT_WEIGHT_700 : IdentValue.NORMAL;
-		spec.fontStyle = italic ? IdentValue.ITALIC : IdentValue.NORMAL;
-		spec.variant = IdentValue.NORMAL;
-		outputDevice.useGraphicsFont(spec);
-	}
+ 
 
 	/**
 	 * 为指定字体族、字号与字形向渲染上下文的字体缓存取 AWT 字体实例。
@@ -210,7 +242,7 @@ public final class JFreeChartFontSupport {
 	 *
 	 * @param ctx  渲染上下文，可以为 {@code null}
 	 * @param spec 字体描述
-	 * @return AWT 字体实例；PDF 输出等不携带 AWT 字体时返回 {@code null}
+	 * @return AWT 字体实例；上下文无法提供字形时返回 {@code null}
 	 */
 	private static Font resolveAwtFont(RenderingContext ctx, FontSpecification spec) {
 		if (ctx == null || spec == null) {
@@ -232,8 +264,13 @@ public final class JFreeChartFontSupport {
 	/**
 	 * 取出 {@link FSFont} 持有的 AWT 字体列表。
 	 *
+	 * <p>
+	 * Java2D 输出下字体对象直接携带 AWT 实例；PDF 输出下 {@link PdfBoxFSFont} 只保存 PDF 字体描述，
+	 * 因此按其字体族、字重与字形从已登记的字体文件取字体（实例来自官方 {@link FontCache}）。
+	 * </p>
+	 *
 	 * @param fsFont 渲染上下文解析出的字体
-	 * @return AWT 字体列表；该字体不携带 AWT 实例时返回 {@code null}
+	 * @return AWT 字体列表；该字体不携带可用字形时返回 {@code null}
 	 */
 	private static List<Font> awtFontsOf(FSFont fsFont) {
 		if (fsFont instanceof Java2DFont) {
@@ -242,24 +279,75 @@ public final class JFreeChartFontSupport {
 		if (fsFont instanceof AWTFSFont) {
 			return ((AWTFSFont) fsFont).getAWTFonts();
 		}
+		if (fsFont instanceof PdfBoxFSFont) {
+			List<FontDescription> descriptions = ((PdfBoxFSFont) fsFont).getFontDescriptions();
+			if (descriptions == null || descriptions.isEmpty()) {
+				return null;
+			}
+
+			List<Font> fonts = new ArrayList<>(descriptions.size());
+			for (FontDescription description : descriptions) {
+				Font font = awtFontOf(description);
+				if (font != null) {
+					fonts.add(font);
+				}
+			}
+			return fonts.isEmpty() ? null : fonts;
+		}
 		return null;
+	}
+
+	/**
+	 * 按 PDF 字体描述的族名、字重与字形取基础字体，字号为 1，实际字号由调用方派生。
+	 *
+	 * @param description PDF 字体描述
+	 * @return 基础字体；字体族未知或未登记字体文件时返回 {@code null}
+	 */
+	private static Font awtFontOf(FontDescription description) {
+		if (description == null) {
+			return null;
+		}
+
+		String family = trimToNull(description.getFamily());
+		if (family == null) {
+			return null;
+		}
+
+		boolean bold = description.getWeight() >= 700;
+		boolean italic = description.getStyle() == IdentValue.ITALIC;
+		return baseFont(family, bold, italic);
 	}
 
 	/**
 	 * 取基础字体，字号为 1，实际字号由调用方派生。
 	 *
 	 * <p>
-	 * 缓存键为「字体族 + 字形」，同一组合在进程内只创建一次。
-	 * PDF 输出下该字体的族名不参与 PDF 字体解析（由 {@link OutputDevice#useGraphicsFont(FontSpecification)}
-	 * 告知的 CSS 字体族决定），因此线上字体等未安装在本机的族名同样可用。
+	 * 字体实例完全由框架提供：按字体族取出已登记的 {@link JhtmlFontSource}，由它委托官方
+	 * {@link FontCache} 缓存并创建字体；这里不再自建缓存，也不按族名 {@code new Font(...)}，
+	 * 避免族名在本机不存在时退化成 {@code Dialog} 字形。
+	 * </p>
+	 *
+	 * <p>
+	 * 该族名没有登记字体来源（例如未接入的线上字体）时返回 {@code null}，由调用方放弃接管，
+	 * 图表字体交由框架自身的字体回退处理。
 	 * </p>
 	 *
 	 * @param family 字体族名称
 	 * @param bold   是否粗体
 	 * @param italic 是否斜体
-	 * @return 基础字体
+	 * @return 基础字体；未登记字体来源或来源不可读时返回 {@code null}
 	 */
 	private static Font baseFont(String family, boolean bold, boolean italic) {
+		JhtmlFontSource source = family == null ? null : FONT_SOURCES.get(family);
+		if (source == null) {
+			return null;
+		}
+
+		Font font = source.load();
+		if (font == null) {
+			return null;
+		}
+
 		int style = Font.PLAIN;
 		if (bold) {
 			style |= Font.BOLD;
@@ -267,8 +355,7 @@ public final class JFreeChartFontSupport {
 		if (italic) {
 			style |= Font.ITALIC;
 		}
-		final int fontStyle = style;
-		return BASE_FONT_CACHE.computeIfAbsent(family + '#' + style, key -> new Font(family, fontStyle, 1));
+		return font.deriveFont(style, 1f);
 	}
 
 	/**

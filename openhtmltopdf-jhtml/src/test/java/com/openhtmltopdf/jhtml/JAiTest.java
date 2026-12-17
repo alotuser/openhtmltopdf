@@ -1,7 +1,6 @@
 package com.openhtmltopdf.jhtml;
 
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 
@@ -37,7 +36,7 @@ public class JAiTest {
 
 		});
 
-		ImgUtil.write(image, new File("D://AI//" + resHtml + ".png"));
+		ImgUtil.write(image, TestOut.file(resHtml + ".png"));
 
 		System.out.println("log:" + htmlRender.logString());
 

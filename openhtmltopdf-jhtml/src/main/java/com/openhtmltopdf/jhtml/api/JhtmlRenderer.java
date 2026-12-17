@@ -84,6 +84,8 @@ public class JhtmlRenderer implements Closeable {
     
     private static final int DEFAULT_DOTS_PER_PIXEL = 1;
     private static final int DEFAULT_DPI = 72;
+
+ 
     
     private final int _initialPageNo;
     private final short _pagingMode;
@@ -104,6 +106,23 @@ public class JhtmlRenderer implements Closeable {
 		this._svgImpl = state._svgImpl;
         this._mathMLImpl = state._mathmlImpl;
         this._domMutators = state._domMutators;
+ 
+//        this._domMutators.add(x->new FSDOMMutator() {
+//            @Override
+//            public void mutateDocument(Document document) {
+//                NodeList svgs = document.getElementsByTagNameNS("*", "svg");
+//                for (int i = 0; i < svgs.getLength(); i++) {
+//                    Node node = svgs.item(i);
+//                    if (node instanceof Element) {
+//                        Element svg = (Element) node;
+//                        if (!svg.hasAttribute("text-rendering")) {
+//                            svg.setAttribute("text-rendering", "geometricPrecision");
+//                        }
+//                    }
+//                }
+//            }
+//        });
+
         _objectDrawerFactory = state._objectDrawerFactory;
 		_outputDevice = new Java2DOutputDevice(state._layoutGraphics);
 		
@@ -144,6 +163,10 @@ public class JhtmlRenderer implements Closeable {
         for (AddedFont font : state._fonts) {
             IdentValue fontStyle = null;
 
+            if (state._mathmlImpl != null) {
+                addFontToDrawer(state._mathmlImpl, font);
+            }
+
             if (font.style == FontStyle.NORMAL) {
                 fontStyle = IdentValue.NORMAL;
             } else if (font.style == FontStyle.ITALIC) {
@@ -157,11 +180,8 @@ public class JhtmlRenderer implements Closeable {
             } else {
                 fontResolver.addFontFile(font.fontFile, font.family, font.weight, fontStyle);
             }
-
-            // 同步注册到 MathML 抽屉，否则含 <math> 的文档会因族名查不到而回退默认字体，
-            // 并输出 Could not find font (...) specified for MathML object 告警。
-            // SVG 抽屉按其自身 @font-face 流程加载字体，此处不介入，避免影响 SVG 文本渲染。
-            addFontToDrawer(this._mathMLImpl, font);
+ 
+            
         }
         
         
@@ -230,26 +250,12 @@ public class JhtmlRenderer implements Closeable {
         }
 	}
 
+ 
     /**
-     * 把字体注册到 SVG / MathML 抽屉。
-     *
-     * <p>
-     * 抽屉只认识自己登记过的族名。若字体只交给 Java2D 字体解析器，含 {@code <math>} 或内嵌 SVG
-     * 的文档会因「族名不在 font-face 规则中」而回退默认字体，并输出
-     * {@code Could not find font (...) specified for MathML object} 告警。
-     * </p>
-     *
-     * <p>
-     * 单个抽屉注册失败不影响渲染，只记录告警，避免某类抽屉不支持外部字体时中断整个文档。
-     * </p>
-     *
-     * @param drawer SVG 或 MathML 抽屉，可以为 {@code null}
-     * @param font   待注册的字体
+     * Registers a font with a SVG or MathML drawer. Fonts added as a PDFont supplier are
+     * skipped, as those drawers can not make use of a PDFont.
      */
     private static void addFontToDrawer(SVGDrawer drawer, AddedFont font) {
-        if (drawer == null) {
-            return;
-        }
         try {
             if (font.fontFile != null) {
                 drawer.addFontFile(font.fontFile, font.family, font.weight, font.style);
@@ -257,10 +263,6 @@ public class JhtmlRenderer implements Closeable {
                 drawer.addFontStream(font.supplier, font.family, font.weight, font.style);
             }
         } catch (IOException | FontFormatException e) {
-            XRLog.log(Level.WARNING, LogMessageId.LogMessageId1Param.INIT_FONT_COULD_NOT_BE_LOADED,
-                    font.fontFile != null ? font.fontFile.getPath() : font.family, e);
-        } catch (RuntimeException e) {
-            // 抽屉尚未初始化字体解析器等运行期问题，忽略即可，图表与正文不受影响
             XRLog.log(Level.WARNING, LogMessageId.LogMessageId1Param.INIT_FONT_COULD_NOT_BE_LOADED,
                     font.fontFile != null ? font.fontFile.getPath() : font.family, e);
         }
@@ -298,7 +300,7 @@ public class JhtmlRenderer implements Closeable {
         for (FSDOMMutator domMutator : _domMutators)
             domMutator.mutateDocument(doc);
 
-        //TODOgetFontResolver().flushFontFaceFonts();
+        //TODO getFontResolver().flushFontFaceFonts();
 
         _sharedContext.setBaseURL(url);
         _sharedContext.setNamespaceHandler(nsh);

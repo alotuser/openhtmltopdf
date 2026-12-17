@@ -30,11 +30,22 @@ import org.w3c.dom.NodeList;
 import com.openhtmltopdf.extend.FSObjectDrawer;
 import com.openhtmltopdf.extend.OutputDevice;
 import com.openhtmltopdf.extend.OutputDeviceGraphicsDrawer;
+import com.openhtmltopdf.jhtml.support.JFreeChartAttrs;
+import com.openhtmltopdf.jhtml.support.JFreeChartColorSupport;
 import com.openhtmltopdf.jhtml.support.JFreeChartFontSupport;
 import com.openhtmltopdf.render.RenderingContext;
 
 /**
  * 散点图抽屉，注册类型 {@code jfreechart/point}。
+ *
+ * <p>
+ * {@code <object>} 上的属性：
+ * </p>
+ * <ul>
+ * <li>{@code title}：图表标题；</li>
+ * <li>{@code x-label}：横轴标题；</li>
+ * <li>{@code y-label}：纵轴标题。</li>
+ * </ul>
  *
  * <p>
  * 每个 {@code <data>} 子元素是一个点，属性含义：
@@ -43,7 +54,7 @@ import com.openhtmltopdf.render.RenderingContext;
  * <li>{@code series}：系列名称，省略时归入「数据」系列；</li>
  * <li>{@code x}：横坐标数值，省略时按出现顺序从 1 开始递增；</li>
  * <li>{@code y}：纵坐标数值，必填；</li>
- * <li>{@code color}：该系列颜色，支持 {@code #RGB}、{@code #RRGGBB}、{@code rgb(r,g,b)}，
+ * <li>{@code fill}：该系列颜色，支持 {@code #RGB}、{@code #RRGGBB}、{@code rgb(r,g,b)}，
  * 同一系列以第一个有效值生效，省略时使用默认调色板；</li>
  * <li>{@code url}：该点对应的链接，可省略。</li>
  * </ul>
@@ -52,9 +63,12 @@ import com.openhtmltopdf.render.RenderingContext;
  * 示例：
  * </p>
  * <pre>
- * &lt;object type="jfreechart/point" style="width:380px;height:260px;"
+ * &lt;object type="jfreechart/point" style="width:520px;height:320px;"
  *         title="月度销售趋势" x-label="月份" y-label="销售额"&gt;
- *   &lt;data series="门店A" x="1" y="120"/&gt;
+ *   &lt;data series="门店A" x="1" y="120" fill="#e74c3c" url="#a1"/&gt;
+ *   &lt;data series="门店A" x="2" y="150"/&gt;
+ *   &lt;data series="门店B" x="1" y="98" fill="#2980b9"/&gt;
+ *   &lt;data series="门店B" x="2" y="126"/&gt;
  * &lt;/object&gt;
  * </pre>
  */
@@ -78,8 +92,8 @@ public class JFreeChartPointDiagramObjectDrawer implements FSObjectDrawer {
 			dataset.addSeries(series);
 		}
 
-		final JFreeChart chart = ChartFactory.createScatterPlot(e.getAttribute("title"), e.getAttribute("x-label"),
-				e.getAttribute("y-label"), dataset, PlotOrientation.VERTICAL, true, false, false);
+		final JFreeChart chart = ChartFactory.createScatterPlot(e.getAttribute(JFreeChartAttrs.ATTR_TITLE), e.getAttribute(JFreeChartAttrs.ATTR_X_LABEL),
+				e.getAttribute(JFreeChartAttrs.ATTR_Y_LABEL), dataset, PlotOrientation.VERTICAL, true, false, false);
 		// 按 <object> 属性或 CSS 计算样式设置图表字体，取不到时保持默认外观
 		JFreeChartFontSupport.applyFromStyle(chart, e, ctx, outputDevice);
 
@@ -126,13 +140,13 @@ public class JFreeChartPointDiagramObjectDrawer implements FSObjectDrawer {
 			}
 
 			Element childElement = (Element) item;
-			if (!childElement.getTagName().equals("data")) {
+			if (!childElement.getTagName().equals(JFreeChartAttrs.TAG_DATA)) {
 				continue;
 			}
 
-			String seriesName = trimToDefault(childElement.getAttribute("series"), DEFAULT_SERIES);
-			double xValue = parseDouble(childElement.getAttribute("x"), DEFAULT_X_START + index);
-			double yValue = parseDouble(childElement.getAttribute("y"), 0d);
+			String seriesName = trimToDefault(childElement.getAttribute(JFreeChartAttrs.ATTR_SERIES), DEFAULT_SERIES);
+			double xValue = parseDouble(childElement.getAttribute(JFreeChartAttrs.ATTR_X), DEFAULT_X_START + index);
+			double yValue = parseDouble(childElement.getAttribute(JFreeChartAttrs.ATTR_Y), 0d);
 
 			// autoSort 关闭、允许重复横坐标，保证点序号与 <data> 顺序一致
 			XYSeries series = seriesMap.get(seriesName);
@@ -143,11 +157,11 @@ public class JFreeChartPointDiagramObjectDrawer implements FSObjectDrawer {
 			}
 
 			series.add(xValue, yValue);
-			urls.get(seriesName).add(childElement.getAttribute("url"));
+			urls.get(seriesName).add(childElement.getAttribute(JFreeChartAttrs.ATTR_URL));
 
-			// 同一系列的多个 <data> 只取第一个有效 color
+			// 同一系列的多个 <data> 只取第一个有效 fill（兼容旧的 color 写法）
 			if (!seriesColors.containsKey(seriesName)) {
-				Color color = parseColor(childElement.getAttribute("color"));
+				Color color = JFreeChartColorSupport.ofWithLegacyColor(childElement);
 				if (color != null) {
 					seriesColors.put(seriesName, color);
 				}
@@ -176,63 +190,6 @@ public class JFreeChartPointDiagramObjectDrawer implements FSObjectDrawer {
 			}
 			index++;
 		}
-	}
-
-	/**
-	 * 解析颜色取值，支持 {@code #RGB}、{@code #RRGGBB} 与 {@code rgb(r,g,b)} 三种写法。
-	 *
-	 * @param value 属性值
-	 * @return 颜色；无法解析时返回 {@code null}
-	 */
-	private static Color parseColor(String value) {
-		if (value == null) {
-			return null;
-		}
-
-		String text = value.trim();
-		if (text.isEmpty()) {
-			return null;
-		}
-
-		if (text.regionMatches(true, 0, "rgb(", 0, 4) && text.endsWith(")")) {
-			String[] parts = text.substring(4, text.length() - 1).split(",");
-			if (parts.length == 3) {
-				try {
-					return new Color(clamp(Integer.parseInt(parts[0].trim())),
-							clamp(Integer.parseInt(parts[1].trim())),
-							clamp(Integer.parseInt(parts[2].trim())));
-				} catch (NumberFormatException ex) {
-					return null;
-				}
-			}
-			return null;
-		}
-
-		String hex = text.startsWith("#") ? text.substring(1) : text;
-		try {
-			if (hex.length() == 3) {
-				int r = Integer.parseInt(hex.substring(0, 1), 16);
-				int g = Integer.parseInt(hex.substring(1, 2), 16);
-				int b = Integer.parseInt(hex.substring(2, 3), 16);
-				return new Color(r * 17, g * 17, b * 17);
-			}
-			if (hex.length() == 6) {
-				return new Color(Integer.parseInt(hex, 16));
-			}
-		} catch (NumberFormatException ex) {
-			return null;
-		}
-		return null;
-	}
-
-	/**
-	 * 把通道值限制在 0–255。
-	 *
-	 * @param value 原始值
-	 * @return 合法通道值
-	 */
-	private static int clamp(int value) {
-		return Math.max(0, Math.min(255, value));
 	}
 
 	/**

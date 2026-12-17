@@ -17,7 +17,12 @@ public class JditherTest {
 	public static void main(String[] args) throws IOException {
 		
 		
-		File file = new File("D:\\ai\\ai15.html.png");
+		// 输入、输出都放在 target/test-output/JditherTest 下，源图需自行放进来或先用其他测试生成
+		File file = TestOut.file("ai15.html.png");
+		if (!file.exists()) {
+			System.out.println("缺少输入图片：" + file.getAbsolutePath());
+			return;
+		}
 
 //		ColorMode colorMode = ColorMode.BWRY;
 //		DitherKernel ditherKernel = DitherKernel.SHIAU_FAN;

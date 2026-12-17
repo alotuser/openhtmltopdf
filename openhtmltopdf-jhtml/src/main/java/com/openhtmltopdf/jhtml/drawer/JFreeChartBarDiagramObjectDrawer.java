@@ -3,6 +3,8 @@ package com.openhtmltopdf.jhtml.drawer;
 import com.openhtmltopdf.extend.FSObjectDrawer;
 import com.openhtmltopdf.extend.OutputDevice;
 import com.openhtmltopdf.extend.OutputDeviceGraphicsDrawer;
+import com.openhtmltopdf.jhtml.support.JFreeChartAttrs;
+import com.openhtmltopdf.jhtml.support.JFreeChartColorSupport;
 import com.openhtmltopdf.jhtml.support.JFreeChartFontSupport;
 import com.openhtmltopdf.render.RenderingContext;
 import org.jfree.chart.ChartFactory;
@@ -21,10 +23,55 @@ import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+/**
+ * 柱状图抽屉，注册类型 {@code jfreechart/bar}。
+ *
+ * <p>
+ * {@code <object>} 上的属性：
+ * </p>
+ * <ul>
+ * <li>{@code title}：图表标题；</li>
+ * <li>{@code series-label}：系列轴标题；</li>
+ * <li>{@code categories-label}：分类轴标题。</li>
+ * </ul>
+ *
+ * <p>
+ * 每个 {@code <data>} 子元素是一根柱子，属性含义：
+ * </p>
+ * <ul>
+ * <li>{@code series}：系列名称，同一系列共用一种颜色与图例项；</li>
+ * <li>{@code category}：分类名称，即横轴刻度；</li>
+ * <li>{@code value}：数值，必填；</li>
+ * <li>{@code fill}：系列颜色，支持 {@code #RGB}、{@code #RRGGBB}、{@code rgb(r,g,b)}，
+ * 同一系列以第一个有效值生效，省略时使用默认调色板；</li>
+ * <li>{@code url}：该柱子的链接，可省略。</li>
+ * </ul>
+ *
+ * <p>
+ * 示例：
+ * </p>
+ * <pre>
+ * &lt;object type="jfreechart/bar" style="width:400px;height:300px;" title="月度销量"
+ *         series-label="销量" categories-label="月份"&gt;
+ *   &lt;data series="2025" category="1月" value="120" fill="#2980b9" url="#m1"/&gt;
+ *   &lt;data series="2025" category="2月" value="180"/&gt;
+ *   &lt;data series="2026" category="1月" value="200" fill="#e74c3c"/&gt;
+ *   &lt;data series="2026" category="2月" value="240"/&gt;
+ * &lt;/object&gt;
+ * </pre>
+ */
 public class JFreeChartBarDiagramObjectDrawer implements FSObjectDrawer {
 
+	/**
+	 * 把图表的链接热区换算为输出坐标系。
+	 *
+	 * @param renderingInfo 本次绘制产生的图表渲染信息
+	 * @param dotsPerPixel  每像素点数，用于把 CSS 像素放大到设备坐标
+	 * @return 图形到链接的映射，没有链接时返回 {@code null}
+	 */
 	static Map<Shape, String> buildShapeLinkMap(ChartRenderingInfo renderingInfo, int dotsPerPixel) {
 		Map<Shape, String> linkShapes = null;
 		AffineTransform scaleTransform = new AffineTransform();
@@ -44,31 +91,49 @@ public class JFreeChartBarDiagramObjectDrawer implements FSObjectDrawer {
 		return linkShapes;
 	}
 
+	@SuppressWarnings("unchecked")
 	@Override
 	public Map<Shape, String> drawObject(Element e, final double x, final double y, final double width, final double height, OutputDevice outputDevice, RenderingContext ctx, final int dotsPerPixel) {
 		DefaultCategoryDataset dataset = new DefaultCategoryDataset();
 		NodeList childNodes = e.getChildNodes();
 		final Map<String, String> urls = new HashMap<>();
+		// 系列颜色：同一系列以首个有效 fill 为准
+		final Map<String, Color> seriesColors = new HashMap<>();
 		for (int i = 0; i < childNodes.getLength(); i++) {
 			Node item = childNodes.item(i);
 			if (!(item instanceof Element))
 				continue;
 			Element childElement = (Element) item;
 			String tagName = ((Element) item).getTagName();
-			if (!tagName.equals("data"))
+			if (!tagName.equals(JFreeChartAttrs.TAG_DATA))
 				continue;
-			String series = childElement.getAttribute("series");
-			String categorie = childElement.getAttribute("category");
-			double value = Double.parseDouble(childElement.getAttribute("value"));
-			String url = childElement.getAttribute("url");
+			String series = childElement.getAttribute(JFreeChartAttrs.ATTR_SERIES);
+			String categorie = childElement.getAttribute(JFreeChartAttrs.ATTR_CATEGORY);
+			double value = Double.parseDouble(childElement.getAttribute(JFreeChartAttrs.ATTR_VALUE));
+			String url = childElement.getAttribute(JFreeChartAttrs.ATTR_URL);
 			dataset.setValue(value, series, categorie);
 			urls.put(series + ":" + categorie, url);
+			if (!seriesColors.containsKey(series)) {
+				Color color = JFreeChartColorSupport.of(childElement);
+				if (color != null) {
+					seriesColors.put(series, color);
+				}
+			}
 		}
 
-		final JFreeChart chart1 = ChartFactory.createBarChart(e.getAttribute("title"), e.getAttribute("series-label"), e.getAttribute("categories-label"), dataset);
+		final JFreeChart chart1 = ChartFactory.createBarChart(e.getAttribute(JFreeChartAttrs.ATTR_TITLE), e.getAttribute(JFreeChartAttrs.ATTR_SERIES_LABEL), e.getAttribute(JFreeChartAttrs.ATTR_CATEGORIES_LABEL), dataset);
 		// 按 <object> 属性或 CSS 计算样式设置图表字体，取不到时保持默认外观
 		JFreeChartFontSupport.applyFromStyle(chart1, e, ctx, outputDevice);
-		((CategoryPlot) chart1.getPlot()).getRenderer().setDefaultItemURLGenerator(new CategoryURLGenerator() {
+		// 按系列顺序套用 fill 颜色，未指定的系列保留默认调色板
+		CategoryPlot plot = (CategoryPlot) chart1.getPlot();
+		List<Comparable<?>> seriesKeys = dataset.getRowKeys();
+		for (int i = 0; i < seriesKeys.size(); i++) {
+			Color color = seriesColors.get(String.valueOf(seriesKeys.get(i)));
+			if (color != null) {
+				plot.getRenderer().setSeriesPaint(i, color);
+			}
+		}
+		plot.getRenderer().setDefaultItemURLGenerator(new CategoryURLGenerator() {
 			@Override
 			public String generateURL(CategoryDataset dataset, int series, int category) {
 				return urls.get(dataset.getRowKey(series) + ":" + dataset.getColumnKey(category));

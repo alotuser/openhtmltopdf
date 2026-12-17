@@ -2,7 +2,6 @@ package com.openhtmltopdf.jhtml;
 
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.util.Map;
@@ -12,8 +11,6 @@ import javax.imageio.ImageIO;
 import com.openhtmltopdf.jhtml.config.BuilderConfig;
 import com.openhtmltopdf.jhtml.processor.JhtmlJsoupProcessor;
 import com.openhtmltopdf.jhtml.util.ImageCropUtil;
-import com.openhtmltopdf.mathmlsupport.MathMLDrawer;
-import com.openhtmltopdf.svgsupport.BatikSVGDrawer;
 
 import cn.alotus.core.io.resource.ResourceUtil;
 
@@ -34,9 +31,10 @@ public class JhtmlTest {
 		htmlRender.loggingEnabled(true);
 		
 		// register several builder configurations at once; each render call applies them in order
-		htmlRender.configures(BuilderConfig.WITH_CHART,
-				builder -> builder.useSVGDrawer(new BatikSVGDrawer()),
-				builder -> builder.useMathMLDrawer(new MathMLDrawer()));
+		htmlRender.configures(
+				BuilderConfig.WITH_CHART,
+				BuilderConfig.WITH_DRAWER
+		);
 
 		 
 		JhtmlJsoupProcessor ajp= htmlRender.useJsoup();
@@ -47,7 +45,7 @@ public class JhtmlTest {
 //			 builder.useFont(new File("myfont"), "myfont");
 //		});
 //		
-		htmlRender.toPng(html, "D://"+resHtml+".png");
+		htmlRender.toPng(html, TestOut.path(resHtml + ".png"));
 
 		System.out.println("log:"+htmlRender.logString());
 		// "old-price" is the original-price block in 1.html
@@ -57,10 +55,10 @@ public class JhtmlTest {
  
 		System.out.println(mers);
 		Rectangle f = mers.values().stream().findFirst().get();
-		BufferedImage original = ImageIO.read(new File("D:\\"+resHtml+".png"));
+		BufferedImage original = ImageIO.read(TestOut.file(resHtml + ".png"));
 		Rectangle rect = new Rectangle(f.x, f.y, f.width, f.height);
 		BufferedImage cropped = ImageCropUtil.cropImage(original, rect);
-		ImageIO.write(cropped, "png", new File("D:\\"+resHtml+"-cropped.png"));
+		ImageIO.write(cropped, "png", TestOut.file(resHtml + "-cropped.png"));
 
 	}
 	
