@@ -182,7 +182,7 @@ public final class JFreeChartFontSupport {
 		// 配色先套上，后面取不到字体族提前返回时背景与网格线也已生效
 		applyColors(chart, chartTheme);
 		// 可见性与字体无关，同样放在提前返回之前
-		applyVisibility(chart, objectElement);
+		applyVisibility(chart, objectElement, chartTheme);
 
 		String family = trimToNull(objectElement.getAttribute("font-family"));
 		float size;
@@ -239,17 +239,23 @@ public final class JFreeChartFontSupport {
 	 * </p>
 	 *
 	 * <p>
+	 * 总开关没写时取主题的默认值，{@link JFreeChartTheme#simple()} 默认就是隐藏，
+	 * 这样白底简洁版只留坐标轴与图形；其它主题默认显示。
+	 * </p>
+	 *
+	 * <p>
 	 * 旧写法仍可读：{@code show-axis-title} 同时管左侧与底部，{@code show-legend} 等同
 	 * {@code show-bottom-title}。新旧同时出现时以新写法为准。
 	 * </p>
 	 *
 	 * @param chart         图表对象
 	 * @param objectElement {@code <object>} 元素
+	 * @param chartTheme    图表配色，{@code null} 时按主题默认显示处理
 	 */
-	private static void applyVisibility(JFreeChart chart, Element objectElement) {
+	private static void applyVisibility(JFreeChart chart, Element objectElement, JFreeChartTheme chartTheme) {
 
 		// 总开关关闭：标题、两侧轴标题与图例一起隐藏
-		if (!isShown(objectElement.getAttribute(JFreeChartAttrs.ATTR_SHOW_TITLE))) {
+		if (!isShown(allTitles(objectElement, chartTheme))) {
 			hideTitles(chart);
 			hideAxisTitle(chart.getPlot(), true);
 			hideAxisTitle(chart.getPlot(), false);
@@ -268,6 +274,21 @@ public final class JFreeChartFontSupport {
 			hideAxisTitle(chart.getPlot(), false);
 			hideLegend(chart);
 		}
+	}
+
+	/**
+	 * 取总开关的值：{@code show-title} 写了以它为准，没写用主题的默认值。
+	 *
+	 * @param objectElement {@code <object>} 元素
+	 * @param chartTheme    图表配色，{@code null} 时按显示处理
+	 * @return 需要返回的开关取值，{@code true} 表示显示标题与图例
+	 */
+	private static String allTitles(Element objectElement, JFreeChartTheme chartTheme) {
+		String value = objectElement.getAttribute(JFreeChartAttrs.ATTR_SHOW_TITLE);
+		if (value != null && !value.isEmpty()) {
+			return value;
+		}
+		return chartTheme == null || chartTheme.showTitles() ? "true" : "false";
 	}
 
 	/**

@@ -34,6 +34,7 @@ import static com.openhtmltopdf.jhtml.drawer.JFreeChartBarDiagramObjectDrawer.bu
  * </p>
  * <ul>
  * <li>{@code title}：图表标题。</li>
+ * <li>{@code pie-label}：标签位置，{@code inside} 画在扇区内部（默认），{@code outside} 排在饼图外侧并画引线。</li>
  * </ul>
  *
  * <p>
@@ -111,6 +112,13 @@ public class JFreeChartPieDiagramObjectDrawer implements FSObjectDrawer {
 		PiePlot<?> plot = (PiePlot<?>) chart1.getPlot();
 		for (Map.Entry<String, Color> entry : sectionColors.entrySet()) {
 			plot.setSectionPaint(entry.getKey(), entry.getValue());
+		}
+		// 标签位置先由主题决定（默认画在扇区内部），这里只处理 <object> 上的显式覆盖
+		String pieLabel = e.getAttribute(JFreeChartAttrs.ATTR_PIE_LABEL);
+		if (JFreeChartAttrs.PIE_LABEL_OUTSIDE.equalsIgnoreCase(pieLabel)) {
+			plot.setSimpleLabels(false);
+		} else if (JFreeChartAttrs.PIE_LABEL_INSIDE.equalsIgnoreCase(pieLabel)) {
+			plot.setSimpleLabels(true);
 		}
 		plot.setURLGenerator(new PieURLGenerator() {
 			@Override

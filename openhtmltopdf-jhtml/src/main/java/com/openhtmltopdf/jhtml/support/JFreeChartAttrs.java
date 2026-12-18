@@ -79,6 +79,22 @@ public final class JFreeChartAttrs {
 	/** 纵坐标，散点图使用 */
 	public static final String ATTR_Y = "y";
 
+	/**
+	 * 饼图每块标签的显示位置，饼图使用。
+	 *
+	 * <p>
+	 * 默认取值 {@code inside}：标签直接画在扇区内部，扇区放不下时该标签不显示，也不画引线。
+	 * 写成 {@code outside} 时回到 JFreeChart 的默认外观，标签排在饼图外侧并用一根线连到扇区。
+	 * </p>
+	 */
+	public static final String ATTR_PIE_LABEL = "pie-label";
+
+	/** {@link #ATTR_PIE_LABEL} 的取值：标签放在扇区内部 */
+	public static final String PIE_LABEL_INSIDE = "inside";
+
+	/** {@link #ATTR_PIE_LABEL} 的取值：标签放在饼图外侧并用引线连到扇区 */
+	public static final String PIE_LABEL_OUTSIDE = "outside";
+
 	private JFreeChartAttrs() {
 	}
 }

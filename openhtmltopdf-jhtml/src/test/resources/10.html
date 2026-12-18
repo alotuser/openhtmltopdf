@@ -20,18 +20,18 @@
     }
     .top-bar { height: 8px; background-color: yellow; }
 
-    .header { height: 58px; }
+    .header { height: 56px; }
     .name-mark {
         display: inline-block;
         width: 10px;
         height: 40px;
         background-color: red;
-        margin: 9px 0 0 34px;
+        margin: 8px 0 0 34px;
     }
     .name {
         display: inline-block;
-        height: 58px;
-        line-height: 58px;
+        height: 56px;
+        line-height: 56px;
         margin-left: 16px;
         font-size: 46px;
         font-weight: bold;
@@ -56,20 +56,21 @@
 
     .main-table {
         width: 792px;
-        height: 258px;
+        height: 204px;
         border-collapse: collapse;
         table-layout: fixed;
     }
     .col-left {
         width: 344px;
         vertical-align: top;
-        padding: 6px 0 0 34px;
+        padding: 4px 0 0 34px;
     }
     .col-right {
         width: 448px;
-        vertical-align: top;
+        vertical-align: middle;
+        text-align: center;
         border-left: 2px solid red;
-        padding-top: 4px;
+        padding: 0;
     }
 
     .origin-line { height: 40px; line-height: 40px; white-space: nowrap; }
@@ -137,123 +138,64 @@
         margin-top: 4px;
     }
 
-    .promo-tag-line { height: 32px; line-height: 32px; text-align: center; }
+    .promo-tag-line { height: 34px; line-height: 34px; text-align: center; }
     .promo-tag {
         display: inline-block;
-        height: 30px;
-        line-height: 30px;
-        padding: 0 22px;
+        height: 32px;
+        line-height: 32px;
+        padding: 0 24px;
         background-color: red;
         color: white;
-        font-size: 23px;
+        font-size: 24px;
         font-weight: bold;
         white-space: nowrap;
     }
-    .right-table {
-        width: 448px;
-        height: 214px;
-        border-collapse: collapse;
-        table-layout: fixed;
-    }
-    .price-cell {
-        width: 238px;
+    .promo-price-line {
+        height: 162px;
+        line-height: 162px;
         text-align: center;
-        vertical-align: middle;
         white-space: nowrap;
     }
     .price-num {
-        font-size: 96px;
+        font-size: 136px;
         font-weight: bold;
         color: red;
-        line-height: 108px;
+        line-height: 162px;
     }
     .price-unit {
-        font-size: 33px;
+        font-size: 42px;
         font-weight: bold;
         color: red;
-        margin-left: 4px;
-    }
-    .price-note {
-        margin-top: 4px;
-        font-size: 17px;
-        font-weight: bold;
-        color: black;
-        line-height: 24px;
-        white-space: nowrap;
-    }
-    .pie-cell {
-        width: 210px;
-        vertical-align: middle;
-        text-align: center;
-    }
-    .pie-frame {
-        width: 198px;
-        margin: 0 auto;
-        border: 2px solid black;
-        background-color: white;
-    }
-    .pie-head {
-        height: 28px;
-        line-height: 28px;
-        background-color: yellow;
-        color: black;
-        font-size: 17px;
-        font-weight: bold;
-        text-align: center;
-        white-space: nowrap;
-    }
-    object.pie-chart {
-        display: block;
-        width: 192px;
-        height: 160px;
-        margin: 0 auto;
-        border: 0;
+        margin-left: 6px;
     }
 
-    .trend-table {
+    .chart-table {
         width: 792px;
-        height: 96px;
+        height: 168px;
         border-collapse: collapse;
         table-layout: fixed;
         border-top: 2px solid black;
     }
-    .trend-title-cell {
-        width: 184px;
-        vertical-align: middle;
-        padding-left: 34px;
-    }
-    .trend-title {
-        font-size: 21px;
-        font-weight: bold;
-        color: black;
-        line-height: 28px;
-        white-space: nowrap;
-    }
-    .trend-sub {
-        font-size: 15px;
-        color: black;
-        line-height: 22px;
-        white-space: nowrap;
-    }
-    .trend-chart-cell {
-        width: 608px;
+    .chart-cell {
+        width: 198px;
         vertical-align: middle;
         text-align: center;
+        padding: 0;
     }
-    object.trend-chart {
+    object.chart {
         display: block;
-        width: 580px;
-        height: 88px;
+        width: 190px;
+        height: 158px;
         margin: 0 auto;
         border: 0;
     }
 
     .footer {
-        height: 52px;
-        line-height: 52px;
+        height: 36px;
+        line-height: 36px;
         background-color: yellow;
         color: black;
-        font-size: 24px;
+        font-size: 22px;
         font-weight: bold;
         text-align: center;
         white-space: nowrap;
@@ -322,44 +264,48 @@
 
             <td class="col-right">
                 <div class="promo-tag-line"><span class="promo-tag">促销价</span></div>
-                <table class="right-table">
-                    <tr>
-                        <td class="price-cell">
-                            <span class="price-num">0.76</span><span class="price-unit">元</span>
-                            <div class="price-note">原价 9.99 元<br/>让利 9.23 元</div>
-                        </td>
-                        <td class="pie-cell">
-                            <div class="pie-frame">
-                                <div class="pie-head">原价构成饼图</div>
-                                <object class="pie-chart" type="jfreechart/bar" title="原价构成饼图" show-title="false" >
-                                   
-									
-									<data series="销量" category="促销价" value="0.76"   />
-									<data series="销量" category="让利" value="9.23"   />
-									
-									
-                                    
-                                </object>
-                            </div>
-                        </td>
-                    </tr>
-                </table>
+                <div class="promo-price-line">
+                    <span class="price-num">0.76</span><span class="price-unit">元</span>
+                </div>
             </td>
         </tr>
     </table>
 
-    <table class="trend-table">
+    <table class="chart-table">
         <tr>
-            <td class="trend-title-cell">
-                <div class="trend-title">价格折线图</div>
-                <div class="trend-sub">原价 9.99 元<br/>促销价 0.76 元</div>
+            <td class="chart-cell">
+                <object class="chart" type="jfreechart/line"
+                        title="折线图"
+                        categories-title="价格类型"
+                        series-title="金额（元）">
+                    <data series="价格" category="昨天" value="9.99"/>
+                    <data series="价格" category="今日" value="0.76"/>
+					<data series="价格" category="明天" value="9.99"/>
+                </object>
             </td>
-            <td class="trend-chart-cell">
-                <object class="trend-chart" type="jfreechart/line"
-				     show-title="false"
-						>
+            <td class="chart-cell">
+                <object class="chart" type="jfreechart/bar"
+                        title="柱状图"
+                        categories-title="价格类型"
+                        series-title="金额（元）">
                     <data series="价格" category="原价" value="9.99"/>
                     <data series="价格" category="促销价" value="0.76"/>
+                </object>
+            </td>
+            <td class="chart-cell">
+                <object class="chart" type="jfreechart/pie" title="饼图">
+                    <data name="促销价 0.76 元" value="0.76"/>
+                    <data name="让利 9.23 元" value="9.23"/>
+                </object>
+            </td>
+            <td class="chart-cell">
+                <object class="chart" type="jfreechart/point"
+                        title="价格散点图"
+                        x-label="价格节点"
+                        y-label="金额（元）">
+                    <data series="原价" x="1" y="9.99" fill="yellow"/>
+                    <data series="促销价" x="2" y="9.99" fill="black"/>
+                    <data series="让利金额" x="3" y="0.76" fill="red"/>
                 </object>
             </td>
         </tr>

@@ -23,13 +23,15 @@
 
 <body>
 
+	<!-- 不写 pie-label：标签直接画在扇区内部，扇区放不下就不显示，没有引线 -->
 	<object type="jfreechart/pie" style="width:400px;height:400px;" title="Fruit Pie Chart 1">
 		<data name="Apple" value="23.2" fill="#e74c3c" url="https://www.google.de?q=apple-pie" />
 		<data name="Pear" value="43.2" fill="#27ae60" url="https://www.google.de?q=pear-pie" />
 		<data name="Orange" value="53.2" fill="#f39c12" url="https://www.google.de?q=orange-pie" />
 	</object>
 
-	<object type="jfreechart/pie" style="width:400px;height:200px;" title="Fruit Pie Chart 3">
+	<!-- pie-label="outside"：回到 JFreeChart 默认外观，标签在饼图外侧，用一根引线连到扇区 -->
+	<object type="jfreechart/pie" style="width:400px;height:200px;" title="Fruit Pie Chart 3" pie-label="outside">
 		<data name="Apple" value="23.2" fill="#e74c3c" url="https://www.google.de?q=apple-pie" />
 		<data name="Pear" value="43.2" fill="#27ae60" url="https://www.google.de?q=pear-pie" />
 		<data name="Orange" value="53.2" fill="#f39c12" url="https://www.google.de?q=orange-pie" />

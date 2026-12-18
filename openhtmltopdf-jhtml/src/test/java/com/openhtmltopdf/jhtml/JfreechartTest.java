@@ -4,8 +4,6 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.net.URL;
 
-import com.openhtmltopdf.jhtml.config.BuilderConfig;
-
 import cn.alotus.core.io.resource.ResourceUtil;
 
 public class JfreechartTest {

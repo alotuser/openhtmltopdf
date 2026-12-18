@@ -8,7 +8,6 @@ import java.util.Map;
 
 import javax.imageio.ImageIO;
 
-import com.openhtmltopdf.jhtml.config.BuilderConfig;
 import com.openhtmltopdf.jhtml.processor.JhtmlJsoupProcessor;
 import com.openhtmltopdf.jhtml.support.JFreeChartTheme;
 import com.openhtmltopdf.jhtml.util.ImageCropUtil;
@@ -20,7 +19,7 @@ public class JhtmlTest {
 	public static void main(String[] args) throws IOException {
 		
 		 
-		String resHtml="10.html";
+		String resHtml="9.html";
 		String html = ResourceUtil.readUtf8Str(resHtml);
 		URL fonts= ResourceUtil.getResource("fonts");
 		
@@ -30,12 +29,7 @@ public class JhtmlTest {
 		htmlRender.pageHeight(300f);
 		htmlRender.scale(1f);
 		htmlRender.loggingEnabled(true);
-		
-		// register several builder configurations at once; each render call applies them in order
-//		htmlRender.configures(
-//				BuilderConfig.WITH_CHART,
-//				BuilderConfig.WITH_DRAWER
-//		);
+ 
 		htmlRender.chartTheme(JFreeChartTheme.simple());
 		 
 		JhtmlJsoupProcessor ajp= htmlRender.useJsoup();

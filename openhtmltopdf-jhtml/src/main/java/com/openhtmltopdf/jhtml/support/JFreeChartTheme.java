@@ -3,9 +3,12 @@ package com.openhtmltopdf.jhtml.support;
 import java.awt.Color;
 
 import org.jfree.chart.StandardChartTheme;
+import org.jfree.chart.plot.CategoryPlot;
 import org.jfree.chart.plot.DefaultDrawingSupplier;
 import org.jfree.chart.plot.PiePlot;
 import org.jfree.chart.plot.Plot;
+import org.jfree.chart.plot.XYPlot;
+import org.jfree.chart.ui.RectangleInsets;
 
 /**
  * JFreeChart 主题配色。
@@ -47,6 +50,16 @@ public final class JFreeChartTheme {
 
 	/** 简单主题使用的网格线颜色：白底上仍可辨认的浅灰。 */
 	public static final Color DEFAULT_GRID_LINE = new Color(0xE6, 0xE6, 0xE6);
+
+	/**
+	 * 全透明颜色，用于关掉饼图标签的底框、边框或阴影。
+	 *
+	 * <p>
+	 * 饼图标签的背景、边框、阴影三项是“{@code null} 表示沿用 JFreeChart 默认值”，
+	 * 所以关掉它们的写法是传本常量而不是传 {@code null}。
+	 * </p>
+	 */
+	public static final Color TRANSPARENT = new Color(0, 0, 0, 0);
 
 	/** 标题文字颜色，{@code null} 表示沿用标准主题。 */
 	private Color title;
@@ -120,6 +133,47 @@ public final class JFreeChartTheme {
 	/** 饼图标签阴影色，属于绘图区属性，标准主题不管理。 */
 	private Color pieLabelShadow;
 
+	/**
+	 * 整个饼图底下的投影颜色，属于绘图区属性，标准主题不管理。
+	 *
+	 * <p>
+	 * {@code null} 表示沿用 JFreeChart 默认的浅灰投影，{@link #TRANSPARENT} 表示不画投影。
+	 * 注意它与 {@code shadow} 不是一个东西：{@code shadow} 走标准主题，作用于渲染器的阴影。
+	 * </p>
+	 */
+	private Color pieShadow;
+
+	/**
+	 * 饼图标签是否直接画在扇区内部，属于绘图区属性，标准主题不管理。
+	 *
+	 * <p>
+	 * 默认 {@code true}：标签叠在扇区上、没有引线，扇区放不下时该块标签不显示。
+	 * 设为 {@code false} 时回到 JFreeChart 默认外观，标签排在饼图外侧并画一根引线连到扇区。
+	 * {@code <object>} 上的 {@code pie-label} 属性优先级更高，可以逐图覆盖。
+	 * </p>
+	 */
+	private boolean pieSimpleLabels = true;
+
+	/**
+	 * 是否显示图表标题、两侧坐标轴标题与图例。
+	 *
+	 * <p>
+	 * 默认 {@code true}。{@link #simple()} 设为 {@code false}，白底简洁版只留坐标轴与图形。
+	 * {@code <object>} 上写了 {@code show-title} 时以属性为准，可以逐图覆盖回显示。
+	 * </p>
+	 */
+	private boolean showTitles = true;
+
+	/**
+	 * 是否压缩图表四周留白，让图形尽量占满 {@code <object>} 给出的宽高。
+	 *
+	 * <p>
+	 * 默认 {@code false}，保持 JFreeChart 原有边距。{@link #simple()} 设为 {@code true}：
+	 * 绘图区自身边距归零、坐标轴贴近绘图区、饼图外圈空隙归零，去掉外框后图形不会缩在中间。
+	 * </p>
+	 */
+	private boolean compactLayout;
+
 	private JFreeChartTheme() {
 	}
 
@@ -133,11 +187,14 @@ public final class JFreeChartTheme {
 	}
 
 	/**
-	 * 简单主题：图表背景与绘图区背景改为白色，网格线改为浅灰。
+	 * 简单主题：图表背景与绘图区背景改为白色，网格线改为浅灰，饼图标签画在扇区内部且只留文字，
+	 * 默认隐藏所有标题与图例。
 	 *
 	 * <p>
 	 * 标准主题的绘图区背景是浅灰 {@code rgb(192,192,192)}、网格线是白色，换成白底后网格线会看不见，
-	 * 所以同时把网格线压成浅灰。其余项仍沿用标准主题。
+	 * 所以同时把网格线压成浅灰。饼图标签默认带浅黄底框、黑色边框和灰色阴影，白底主题里三项都关掉，
+	 * 文字直接压在扇区上。标题、两侧坐标轴标题与图例默认也隐藏，只留坐标轴与图形，适合嵌进正文；
+	 * 需要标题时在 {@code <object>} 上写 {@code show-title="true"}。其余项仍沿用标准主题。
 	 * </p>
 	 *
 	 * @return 白底版本的简单主题，每次调用返回独立实例
@@ -146,7 +203,15 @@ public final class JFreeChartTheme {
 		return create()
 				.chartBackground(Color.WHITE)
 				.plotBackground(Color.WHITE)
-				.gridLine(DEFAULT_GRID_LINE);
+				.gridLine(DEFAULT_GRID_LINE)
+				.pieSimpleLabels(true)
+				.pieLabelBackground(TRANSPARENT)
+				.pieLabelOutline(TRANSPARENT)
+				.pieLabelShadow(TRANSPARENT)
+				.pieShadow(TRANSPARENT)
+				.plotOutline(TRANSPARENT)
+				.showTitles(false)
+				.compactLayout(true);
 	}
 
 	/**
@@ -709,7 +774,7 @@ public final class JFreeChartTheme {
 	/**
 	 * 设置饼图标签背景色。
 	 *
-	 * @param color 颜色，{@code null} 表示沿用 JFreeChart 默认的浅黄
+	 * @param color 颜色，{@code null} 表示沿用 JFreeChart 默认的浅黄，全透明表示不画底框
 	 * @return 当前主题，便于链式调用
 	 */
 	public JFreeChartTheme pieLabelBackground(Color color) {
@@ -731,7 +796,7 @@ public final class JFreeChartTheme {
 	/**
 	 * 设置饼图标签边框色。
 	 *
-	 * @param color 颜色，{@code null} 表示沿用 JFreeChart 默认值
+	 * @param color 颜色，{@code null} 表示沿用 JFreeChart 默认值，全透明表示不画边框
 	 * @return 当前主题，便于链式调用
 	 */
 	public JFreeChartTheme pieLabelOutline(Color color) {
@@ -753,7 +818,7 @@ public final class JFreeChartTheme {
 	/**
 	 * 设置饼图标签阴影色。
 	 *
-	 * @param color 颜色，{@code null} 表示沿用 JFreeChart 默认值
+	 * @param color 颜色，{@code null} 表示沿用 JFreeChart 默认值，全透明表示不画阴影
 	 * @return 当前主题，便于链式调用
 	 */
 	public JFreeChartTheme pieLabelShadow(Color color) {
@@ -765,6 +830,80 @@ public final class JFreeChartTheme {
 	public JFreeChartTheme pieLabelShadow(String css) {
 		Color color = JFreeChartColorSupport.parse(css);
 		return color == null ? this : pieLabelShadow(color);
+	}
+
+	/** 返回整个饼图底下的投影颜色。 */
+	public Color pieShadow() {
+		return pieShadow;
+	}
+
+	/**
+	 * 设置整个饼图底下的投影颜色。
+	 *
+	 * @param color 颜色，{@code null} 表示沿用 JFreeChart 默认的浅灰投影，全透明表示不画投影
+	 * @return 当前主题，便于链式调用
+	 */
+	public JFreeChartTheme pieShadow(Color color) {
+		this.pieShadow = color;
+		return this;
+	}
+
+	/** 设置整个饼图底下的投影颜色，取值写法同 {@code fill}。 */
+	public JFreeChartTheme pieShadow(String css) {
+		Color color = JFreeChartColorSupport.parse(css);
+		return color == null ? this : pieShadow(color);
+	}
+
+	/** 返回饼图标签是否画在扇区内部。 */
+	public boolean pieSimpleLabels() {
+		return pieSimpleLabels;
+	}
+
+	/**
+	 * 设置饼图标签是否画在扇区内部。
+	 *
+	 * @param simpleLabels {@code true} 放在扇区内部且不画引线，{@code false} 放在饼图外侧并画引线
+	 * @return 当前主题，便于链式调用
+	 */
+	public JFreeChartTheme pieSimpleLabels(boolean simpleLabels) {
+		this.pieSimpleLabels = simpleLabels;
+		return this;
+	}
+
+	/** 返回是否显示图表标题、两侧坐标轴标题与图例。 */
+	public boolean showTitles() {
+		return showTitles;
+	}
+
+	/**
+	 * 设置是否显示图表标题、两侧坐标轴标题与图例。
+	 *
+	 * <p>
+	 * 只是默认值：{@code <object>} 上写了 {@code show-title} 时以属性为准。
+	 * </p>
+	 *
+	 * @param showTitles {@code true} 显示，{@code false} 三者一起隐藏
+	 * @return 当前主题，便于链式调用
+	 */
+	public JFreeChartTheme showTitles(boolean showTitles) {
+		this.showTitles = showTitles;
+		return this;
+	}
+
+	/** 返回是否压缩图表四周留白。 */
+	public boolean compactLayout() {
+		return compactLayout;
+	}
+
+	/**
+	 * 设置是否压缩图表四周留白，让图形尽量占满 {@code <object>} 给出的宽高。
+	 *
+	 * @param compactLayout {@code true} 压缩留白，{@code false} 保持 JFreeChart 原有边距
+	 * @return 当前主题，便于链式调用
+	 */
+	public JFreeChartTheme compactLayout(boolean compactLayout) {
+		this.compactLayout = compactLayout;
+		return this;
 	}
 
 	/**
@@ -784,9 +923,6 @@ public final class JFreeChartTheme {
 		}
 		if (plotBackground != null) {
 			theme.setPlotBackgroundPaint(plotBackground);
-		}
-		if (plotOutline != null) {
-			theme.setPlotOutlinePaint(plotOutline);
 		}
 		if (legendBackground != null) {
 			theme.setLegendBackgroundPaint(legendBackground);
@@ -843,24 +979,76 @@ public final class JFreeChartTheme {
 	}
 
 	/**
-	 * 把标准主题管不到的绘图区颜色套到图表上，目前只有饼图标签的背景、边框与阴影。
+	 * 把标准主题管不到的绘图区颜色套到图表上：绘图区边框，以及饼图标签的背景、边框与阴影。
+	 *
+	 * <p>
+	 * 绘图区边框走绘图区自己的 {@code setOutlinePaint}，因为标准主题的 setter 不接受 {@code null}，
+	 * 而“全透明 = 不画边框”需要传 {@code null}。
+	 * </p>
 	 *
 	 * @param plot 图表绘图区
 	 */
 	void applyPlotColors(Plot plot) {
+		if (compactLayout) {
+			applyCompactLayout(plot);
+		}
+		if (plotOutline != null) {
+			plot.setOutlinePaint(nullable(plotOutline));
+		}
 		if (!(plot instanceof PiePlot)) {
 			return;
 		}
 
 		PiePlot<?> piePlot = (PiePlot<?>) plot;
+		piePlot.setSimpleLabels(pieSimpleLabels);
 		if (pieLabelBackground != null) {
-			piePlot.setLabelBackgroundPaint(pieLabelBackground);
+			piePlot.setLabelBackgroundPaint(nullable(pieLabelBackground));
 		}
 		if (pieLabelOutline != null) {
-			piePlot.setLabelOutlinePaint(pieLabelOutline);
+			piePlot.setLabelOutlinePaint(nullable(pieLabelOutline));
 		}
 		if (pieLabelShadow != null) {
-			piePlot.setLabelShadowPaint(pieLabelShadow);
+			piePlot.setLabelShadowPaint(nullable(pieLabelShadow));
 		}
+		if (pieShadow != null) {
+			piePlot.setShadowPaint(nullable(pieShadow));
+		}
+	}
+
+	/**
+	 * 压缩绘图区四周留白，让图形尽量占满对象盒。
+	 *
+	 * <p>
+	 * 三件事：绘图区自身边距归零；坐标轴贴近绘图区；饼图外圈空隙压到只剩阴影位置。
+	 * 饼图不压到 0 是因为饼图自带一层向外的阴影，压满后阴影会被对象边界裁掉。
+	 * 坐标轴的刻度文字仍占位，那是读数必需的，不压缩。
+	 * </p>
+	 *
+	 * @param plot 图表绘图区
+	 */
+	private static void applyCompactLayout(Plot plot) {
+		plot.setInsets(RectangleInsets.ZERO_INSETS);
+		if (plot instanceof PiePlot) {
+			((PiePlot<?>) plot).setInteriorGap(0.03);
+		} else if (plot instanceof CategoryPlot) {
+			((CategoryPlot) plot).setAxisOffset(RectangleInsets.ZERO_INSETS);
+		} else if (plot instanceof XYPlot) {
+			((XYPlot) plot).setAxisOffset(RectangleInsets.ZERO_INSETS);
+		}
+	}
+
+	/**
+	 * 把“全透明”翻译成 {@code null}，即让 JFreeChart 干脆不画这一层。
+	 *
+	 * <p>
+	 * 直接传 {@code Color(0,0,0,0)} 在 Java2D 下等价于不画，但 PDF 输出会多一层半透明图形，
+	 * 所以统一折成 {@code null}。
+	 * </p>
+	 *
+	 * @param color 配置的颜色，可能是 {@link #TRANSPARENT}
+	 * @return 交给 JFreeChart 的 paint，不画时为 {@code null}
+	 */
+	private static Color nullable(Color color) {
+		return color.getAlpha() == 0 ? null : color;
 	}
 }
