@@ -59,18 +59,15 @@
 		<dependency>
 			<groupId>junit</groupId>
 			<artifactId>junit</artifactId>
-			<version>${open.junit4.version}</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.pdfbox</groupId>
 			<artifactId>pdfbox</artifactId>
-			<version>${pdfbox.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.pdfbox</groupId>
 			<artifactId>xmpbox</artifactId>
-			<version>${pdfbox.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>com.github.alotuser</groupId>
@@ -80,7 +77,6 @@
 		<dependency>
 			<groupId>de.rototor.pdfbox</groupId>
 			<artifactId>graphics2d</artifactId>
-			<version>3.0.1</version>
 			<exclusions>
 				<exclusion>
 					<groupId>org.apache.pdfbox</groupId>
@@ -99,7 +95,6 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-resources-plugin</artifactId>
-				<version>3.2.0</version>
 				<executions>
 					<execution>
 						<id>copy-license-files</id>
@@ -157,9 +152,5 @@
         </plugins>
 
     </build>
-
-    <properties>
-        <pdfbox.version>3.0.8</pdfbox.version>
-    </properties>
 
 </project>

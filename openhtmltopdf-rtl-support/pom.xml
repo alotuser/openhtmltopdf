@@ -60,7 +60,6 @@
 			<groupId>com.ibm.icu</groupId>
 			<artifactId>icu4j</artifactId>
 			<!-- 77.1 is the newest ICU4J built for Java 8 (78.x requires Java 11). -->
-			<version>77.1</version>
 		</dependency>
 		<dependency>
 			<groupId>com.github.alotuser</groupId>
@@ -78,7 +77,6 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-resources-plugin</artifactId>
-				<version>3.2.0</version>
 				<executions>
 					<execution>
 						<id>copy-license-files</id>

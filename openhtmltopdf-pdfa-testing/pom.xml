@@ -43,14 +43,12 @@
 			<!-- NOTE: VeraPDF is licensed under the GPL or MPL. -->
 			<groupId>org.verapdf</groupId>
 			<artifactId>validation-model</artifactId>
-			<version>1.30.2</version>
 			<scope>test</scope>
 		</dependency>
 
 		<dependency>
 			<groupId>junit</groupId>
 			<artifactId>junit</artifactId>
-			<version>${open.junit4.version}</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
@@ -68,7 +66,6 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-resources-plugin</artifactId>
-				<version>3.2.0</version>
 				<executions>
 					<execution>
 						<id>copy-license-files</id>

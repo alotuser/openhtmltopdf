@@ -28,11 +28,46 @@
 		<open.batik.version>1.20</open.batik.version>
 
 		<!-- Please keep xmlgraphics-commons up to date with batik. -->
-		<open.xmlgraphics.commons.version>2.9</open.xmlgraphics.commons.version>
+		<open.xmlgraphics.commons.version>2.12</open.xmlgraphics.commons.version>
 
-		<open.rhino.version>1.7.14</open.rhino.version>
+		<open.rhino.version>1.7.15.1</open.rhino.version>
+
+		<open.commons.io.version>2.22.0</open.commons.io.version>
 
 		<open.junit4.version>4.13.1</open.junit4.version>
+
+		<!--
+			Third party dependency versions.
+
+			Every child module declares its dependencies without a <version> and picks the
+			version up from <dependencyManagement> below. Keep the numbers here, not in the
+			module poms, so one place answers "which version are we on".
+		-->
+		<open.jsoup.version>1.24.1</open.jsoup.version>
+		<open.thymeleaf.version>3.1.7.RELEASE</open.thymeleaf.version>
+		<open.thymeleaf.java8time.version>3.0.4.RELEASE</open.thymeleaf.java8time.version>
+		<open.htmlunit.jsoup.version>4.21.0</open.htmlunit.jsoup.version>
+		<open.astool.version>1.0.1</open.astool.version>
+		<open.jfreechart.version>1.5.6</open.jfreechart.version>
+		<open.okhttp.version>4.12.0</open.okhttp.version>
+		<open.jeuclid.version>3.1.14</open.jeuclid.version>
+		<open.snuggletex.version>1.3.0</open.snuggletex.version>
+		<open.zxing.version>3.4.0</open.zxing.version>
+		<open.imgscalr.version>4.2</open.imgscalr.version>
+		<open.slf4j.version>1.7.30</open.slf4j.version>
+		<open.snakeyaml.version>2.4</open.snakeyaml.version>
+		<open.jhighlight.version>1.0.3</open.jhighlight.version>
+		<open.pdfbox.version>3.0.8</open.pdfbox.version>
+		<open.pdfbox.graphics2d.version>3.0.1</open.pdfbox.graphics2d.version>
+		<open.icu4j.version>77.1</open.icu4j.version>
+		<open.verapdf.version>1.30.2</open.verapdf.version>
+		<open.freemarker.version>2.3.35</open.freemarker.version>
+		<open.jmh.version>1.25.2</open.jmh.version>
+
+		<!-- Plugin versions, see <pluginManagement>. -->
+		<open.maven.resources.plugin.version>3.2.0</open.maven.resources.plugin.version>
+		<open.exec.plugin.version>1.6.0</open.exec.plugin.version>
+		<open.maven.shade.plugin.version>2.2</open.maven.shade.plugin.version>
 
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 	</properties>
@@ -196,13 +231,172 @@
 				<artifactId>batik-xml</artifactId>
 				<version>${open.batik.version}</version>
 			</dependency>
-			
 			<dependency>
 		      <groupId>commons-io</groupId>
 		      <artifactId>commons-io</artifactId>
-		      <version>2.22.0</version>
+		      <version>${open.commons.io.version}</version>
 		    </dependency>
-    
+
+			<!-- ==================== 第三方依赖：统一版本入口 ==================== -->
+
+			<dependency>
+				<groupId>org.apache.xmlgraphics</groupId>
+				<artifactId>xmlgraphics-commons</artifactId>
+				<version>${open.xmlgraphics.commons.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>junit</groupId>
+				<artifactId>junit</artifactId>
+				<version>${open.junit4.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.jsoup</groupId>
+				<artifactId>jsoup</artifactId>
+				<version>${open.jsoup.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.thymeleaf</groupId>
+				<artifactId>thymeleaf</artifactId>
+				<version>${open.thymeleaf.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.thymeleaf.extras</groupId>
+				<artifactId>thymeleaf-extras-java8time</artifactId>
+				<version>${open.thymeleaf.java8time.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.htmlunit</groupId>
+				<artifactId>htmlunit-jsoup</artifactId>
+				<version>${open.htmlunit.jsoup.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>com.github.alotuser</groupId>
+				<artifactId>astool</artifactId>
+				<version>${open.astool.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.jfree</groupId>
+				<artifactId>jfreechart</artifactId>
+				<version>${open.jfreechart.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>com.squareup.okhttp3</groupId>
+				<artifactId>okhttp</artifactId>
+				<version>${open.okhttp.version}</version>
+			</dependency>
+
+			<!-- jeuclid 自带 Batik 1.9，版本由下方 batik-* 统一钉住，模块内只需排除冲突项 -->
+			<dependency>
+				<groupId>de.rototor.jeuclid</groupId>
+				<artifactId>jeuclid-core</artifactId>
+				<version>${open.jeuclid.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>de.rototor.snuggletex</groupId>
+				<artifactId>snuggletex-core</artifactId>
+				<version>${open.snuggletex.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>com.google.zxing</groupId>
+				<artifactId>javase</artifactId>
+				<version>${open.zxing.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.imgscalr</groupId>
+				<artifactId>imgscalr-lib</artifactId>
+				<version>${open.imgscalr.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.slf4j</groupId>
+				<artifactId>slf4j-api</artifactId>
+				<version>${open.slf4j.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.slf4j</groupId>
+				<artifactId>slf4j-simple</artifactId>
+				<version>${open.slf4j.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.yaml</groupId>
+				<artifactId>snakeyaml</artifactId>
+				<version>${open.snakeyaml.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.codelibs</groupId>
+				<artifactId>jhighlight</artifactId>
+				<version>${open.jhighlight.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.apache.pdfbox</groupId>
+				<artifactId>pdfbox</artifactId>
+				<version>${open.pdfbox.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.apache.pdfbox</groupId>
+				<artifactId>xmpbox</artifactId>
+				<version>${open.pdfbox.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>de.rototor.pdfbox</groupId>
+				<artifactId>graphics2d</artifactId>
+				<version>${open.pdfbox.graphics2d.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>com.ibm.icu</groupId>
+				<artifactId>icu4j</artifactId>
+				<!-- 77.1 is the newest ICU4J built for Java 8 (78.x requires Java 11). -->
+				<version>${open.icu4j.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.verapdf</groupId>
+				<artifactId>validation-model</artifactId>
+				<version>${open.verapdf.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.freemarker</groupId>
+				<artifactId>freemarker</artifactId>
+				<version>${open.freemarker.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.openjdk.jmh</groupId>
+				<artifactId>jmh-core</artifactId>
+				<version>${open.jmh.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.openjdk.jmh</groupId>
+				<artifactId>jmh-generator-annprocess</artifactId>
+				<version>${open.jmh.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.mozilla</groupId>
+				<artifactId>rhino</artifactId>
+				<version>${open.rhino.version}</version>
+			</dependency>
+
 		</dependencies>
 	</dependencyManagement>
 
@@ -255,6 +449,21 @@
 					<groupId>org.apache.felix</groupId>
 					<artifactId>maven-bundle-plugin</artifactId>
 					<version>5.1.2</version>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-resources-plugin</artifactId>
+					<version>${open.maven.resources.plugin.version}</version>
+				</plugin>
+				<plugin>
+					<groupId>org.codehaus.mojo</groupId>
+					<artifactId>exec-maven-plugin</artifactId>
+					<version>${open.exec.plugin.version}</version>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-shade-plugin</artifactId>
+					<version>${open.maven.shade.plugin.version}</version>
 				</plugin>
 			</plugins>
 		</pluginManagement>
