@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 
@@ -651,7 +652,11 @@ public class JhtmlKit {
 				});
 				for (int i = 0; i < files.length; i++) {
 					String family = FileNameUtil.mainName(files[i]);
-					builder.useFont(files[i], family);
+					// Document, SVG and MathML text all use the same registered font.
+					builder.useFont(files[i], family, 400, BaseRendererBuilder.FontStyle.NORMAL, true,
+							EnumSet.of(BaseRendererBuilder.FSFontUseCase.DOCUMENT,
+									BaseRendererBuilder.FSFontUseCase.SVG,
+									BaseRendererBuilder.FSFontUseCase.MATHML));
 				}
 			}
 		}

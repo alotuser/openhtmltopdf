@@ -29,7 +29,11 @@ public class OpenHtmlGvtFont implements GVTFont {
     public OpenHtmlGvtFont(File fontFile, GVTFontFamily family, float size, Float fontWeight, Float fontStyle) throws IOException, FontFormatException {
         Font font = FontCache.getTrueTypeFont(fontFile);
 
-        this.baseFont = font;
+        // 7G:  fix for font-size=0, which will cause exception in deriveFont
+        // Apply the size here as well: a face is reused as is when the requested size
+        // equals the size it was registered with, so an unscaled base font would draw
+        // text at the font's default size of one point.
+        this.baseFont = font.deriveFont(size);
         this.fontFamily = family;
     }
 

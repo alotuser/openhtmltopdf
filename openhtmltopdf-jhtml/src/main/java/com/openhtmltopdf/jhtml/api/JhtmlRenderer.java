@@ -167,6 +167,10 @@ public class JhtmlRenderer implements Closeable {
                 addFontToDrawer(state._mathmlImpl, font);
             }
 
+            if (this._svgImpl != null) {
+                addFontToDrawer(this._svgImpl, font);
+            }
+
             if (font.style == FontStyle.NORMAL) {
                 fontStyle = IdentValue.NORMAL;
             } else if (font.style == FontStyle.ITALIC) {

@@ -35,8 +35,8 @@ public class OpenHtmlGvtGlyphVector implements GVTGlyphVector {
 			// TODO: Rest of stuff in info.
 			g2d.setPaint(info.fillPaint);
 		}
-		
-		g2d.fill(this.vec.getOutline());
+		// 7G:  fix for font-size=0, which will cause exception in drawGlyphVector
+		g2d.drawGlyphVector(this.vec, 0, 0);
 	}
 
 	@Override

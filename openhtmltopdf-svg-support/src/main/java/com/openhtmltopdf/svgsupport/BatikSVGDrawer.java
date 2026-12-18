@@ -26,7 +26,12 @@ import com.openhtmltopdf.svgsupport.PDFTranscoder.OpenHtmlFontResolver;
 
 public class BatikSVGDrawer implements SVGDrawer {
     private final Set<String> allowedProtocols;
-    public OpenHtmlFontResolver fontResolver;
+    /**
+     * 7G:  fix for font-size=0, which will cause exception in deriveFont
+     * Font families known to SVG text. Created up front so fonts registered before the
+     * document is parsed (for example through the renderer builder) are kept.
+     */
+    public final OpenHtmlFontResolver fontResolver = new OpenHtmlFontResolver();
     private final boolean allowScripts;
     private final boolean allowExternalResources;
     private UserAgentCallback userAgentCallback;
@@ -82,7 +87,7 @@ public class BatikSVGDrawer implements SVGDrawer {
     @Override
     public void importFontFaceRules(List<FontFaceRule> fontFaces,
             SharedContext shared) {
-        this.fontResolver = new OpenHtmlFontResolver();
+        // Keep the resolver: fonts added through addFontFile are already in it.
         this.fontResolver.importFontFaces(fontFaces, shared);
     }
 
